@@ -621,3 +621,32 @@
   height: auto;
   border: var(--ink-line);
 }
+
+/* Mobile zoom (#59). These rules sit outside every @layer, so they win over utility
+   classes such as text-step--1 on a control. */
+
+/* Two quick taps no longer zoom the page. Pinch zoom and panning still work. */
+html {
+  touch-action: manipulation;
+}
+
+/* iOS Safari zooms in on a focused text field under 16px and does not zoom out after.
+   16px is the smallest size that stops the zoom. Labels stay small; only the text-entry
+   controls grow on touch screens. */
+@media (pointer: coarse) {
+  input:not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="color"],
+    [type="file"],
+    [type="button"],
+    [type="submit"],
+    [type="reset"],
+    [type="image"]
+  ),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
