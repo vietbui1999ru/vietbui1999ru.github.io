@@ -58,7 +58,7 @@ function linkLabel(icon: string): string {
 </script>
 
 <article
-  class="relative gleam lift flex flex-col border-[1.5px] border-ink bg-paper-raised shadow-hard {HEIGHT_CLASSES[cardHeight]}"
+  class="relative isolate lift flex flex-col border-[1.5px] border-ink bg-paper-raised shadow-hard {HEIGHT_CLASSES[cardHeight]}"
 >
   {#if onPreview}
     <button

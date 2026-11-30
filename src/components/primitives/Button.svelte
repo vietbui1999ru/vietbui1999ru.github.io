@@ -32,9 +32,9 @@ const variantClasses: Record<ButtonVariant, string> = {
   solid: "bg-ink text-paper-raised shadow-hard-sm hover:-translate-y-0.5 hover:shadow-hard-sm",
   outline: "bg-paper-raised text-ink shadow-hard-sm hover:-translate-y-0.5 hover:bg-journal-4",
   ghost: "bg-transparent text-ink shadow-hard-sm hover:bg-journal-4",
-  // Production CTAs: light sweep + hard-shadow lift (global.css motion primitives).
-  raised: "gleam lift bg-paper-raised text-ink shadow-hard",
-  inverse: "gleam lift bg-ink text-paper shadow-[4px_4px_0_var(--grey-2)]",
+  // Production CTAs: hard-shadow lift (global.css motion primitives).
+  raised: "lift bg-paper-raised text-ink shadow-hard",
+  inverse: "lift bg-ink text-paper shadow-[4px_4px_0_var(--grey-2)]",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
