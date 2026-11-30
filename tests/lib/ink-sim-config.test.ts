@@ -283,3 +283,12 @@ describe("seed", () => {
     expect(fingerprint(a)).not.toBe(fingerprint(b));
   });
 });
+
+describe("routes and the trailing slash (#37)", () => {
+  it("route profile ignores the trailing slash", () => {
+    for (const path of ["/blog", "/projects", "/playground", "/about", "/blog/post", "/projects/tool"])
+      expect(getRouteProfile(`${path}/`)).toBe(getRouteProfile(path));
+    expect(usesSnapshot("/playground/")).toBe(usesSnapshot("/playground"));
+    expect(usesSnapshot("/blog/")).toBe(usesSnapshot("/blog"));
+  });
+});

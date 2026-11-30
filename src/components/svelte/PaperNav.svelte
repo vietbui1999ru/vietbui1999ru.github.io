@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { NAV_LINKS } from "@/data/navLinks";
+import { isCurrentPage } from "@/lib/urls";
 import PenIcon from "@/components/icons/PenIcon.svelte";
 import PencilIcon from "@/components/icons/PencilIcon.svelte";
 import SpawnButton from "@/components/svelte/SpawnButton.svelte";
@@ -63,6 +64,7 @@ function toggleInkAmbient() {
       {#each NAV_LINKS as link, i (link.href)}
         <a
           href={hrefFor(link.href)}
+          aria-current={isCurrentPage(pathname, link.href) ? "page" : undefined}
           class="u-draw inline-flex items-baseline gap-1 font-mono text-step--1 uppercase tracking-wider text-ink no-underline"
         >
           <span class="text-[0.65em] text-journal-2">{String(i + 1).padStart(2, "0")}</span

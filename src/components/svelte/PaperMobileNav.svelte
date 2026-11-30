@@ -1,5 +1,6 @@
 <script lang="ts">
 import { NAV_LINKS } from "../../data/navLinks";
+import { isCurrentPage } from "../../lib/urls";
 import { Moon, PenTool, Circle, Sun } from "@lucide/svelte";
 
 let { pathname }: { pathname: string } = $props();
@@ -50,10 +51,10 @@ function observeSections(_node: HTMLElement) {
     {#each NAV_LINKS as link, i (link.href)}
       <a
         href={hrefFor(link.href)}
-        aria-current={activeHref === link.href ? "page" : undefined}
+        aria-current={isCurrentPage(activeHref, link.href) ? "page" : undefined}
         class={[
           "flex min-h-14 w-[4.25rem] shrink-0 flex-col items-center justify-center border-r border-journal-3 px-1 font-mono uppercase no-underline transition-colors",
-          activeHref === link.href ? "bg-pastel-butter text-ink" : "bg-paper text-journal-1",
+          isCurrentPage(activeHref, link.href) ? "bg-pastel-butter text-ink" : "bg-paper text-journal-1",
         ]}
       >
         <span class="text-[0.58rem] text-journal-2">{String(i + 1).padStart(2, "0")}</span>
