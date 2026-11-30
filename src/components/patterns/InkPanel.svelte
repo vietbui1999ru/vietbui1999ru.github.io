@@ -47,6 +47,8 @@ let stats = $state<{ objects: number; stepMs: number } | null>(null);
 let sheet: HTMLElement | undefined;
 // True after a user close, so the gear button takes focus when it mounts again.
 let refocusGear = false;
+// The excited wiggle plays only the first time the pointer arrives.
+let wiggled = false;
 
 const unlimited = $derived(config.objectCap === Infinity);
 const slow = $derived(stats !== null && stats.stepMs > FRAME_BUDGET_MS);
@@ -99,6 +101,8 @@ function grow(node: HTMLElement | undefined, reverse: boolean): Animation | null
   const full = { transform: "none", opacity: 1 };
   return node.animate(reverse ? [full, small] : [small, full], {
     duration: GROW_MS,
+    // Hold the shrunk frame until the sheet unmounts, so it does not snap back.
+    fill: reverse ? "forwards" : "none",
     easing: "cubic-bezier(0.16, 1, 0.3, 1)",
   });
 }
@@ -129,7 +133,9 @@ const focusGearAfterClose = (node: HTMLElement) => {
   refocusGear = false;
 };
 // Reading `living` makes the attachment rerun when it changes; the cleanup stops the motion.
-const alive = (node: HTMLElement) => (living ? startLiving(node) : undefined);
+// It also reads the media query itself: on hydration it can run before onMount sets `reduced`.
+const alive = (node: HTMLElement) =>
+  living && !media("(prefers-reduced-motion: reduce)") ? startLiving(node) : undefined;
 
 /** Spin timer and pointer lean of the box `node`. Returns the cleanup. */
 function startLiving(node: HTMLElement): () => void {
@@ -154,7 +160,7 @@ function startLiving(node: HTMLElement): () => void {
       const r = node.getBoundingClientRect();
       lean = leanToward({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, { x: clientX, y: clientY }, LEAN_RADIUS_PX);
       const isNear = lean.x !== 0 || lean.y !== 0;
-      if (isNear && !near) wiggle = true;
+      if (isNear && !near && !wiggled) wiggle = wiggled = true;
       near = isNear;
     });
   };
@@ -185,7 +191,8 @@ onMount(() => {
 });
 </script>
 
-<svelte:window onkeydown={(event) => open && event.key === "Escape" && closePanel()} />
+<!-- Escape closes the panel only when the key press comes from inside the sheet. -->
+<svelte:window onkeydown={(event) => event.key === "Escape" && sheet?.contains(event.target as Node) && closePanel()} />
 
 {#snippet iconButton(label: string, event: string, icon: "pen" | "pencil" | "reset")}
   <button type="button" aria-label={label} onclick={dispatch(event)} class="lift grid h-9 w-9 cursor-pointer place-items-center border-[1.5px] border-ink bg-paper-raised shadow-hard-sm">

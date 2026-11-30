@@ -144,12 +144,23 @@ describe("gear box", () => {
     expect(document.activeElement).toBe(gear());
   });
 
-  it("removes the spin timer on unmount", () => {
+  it("removes the spin timer and the pointer listener on unmount", () => {
     vi.useFakeTimers();
+    const remove = vi.spyOn(window, "removeEventListener");
     const { unmount } = render(InkPanel);
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     unmount();
     expect(vi.getTimerCount()).toBe(0);
+    expect(remove.mock.calls.some(([type]) => type === "pointermove")).toBe(true);
+    remove.mockRestore();
+  });
+
+  it("removes the pointer listener when the panel opens", async () => {
+    const remove = vi.spyOn(window, "removeEventListener");
+    render(InkPanel);
+    await fireEvent.click(gear());
+    expect(remove.mock.calls.some(([type]) => type === "pointermove")).toBe(true);
+    remove.mockRestore();
   });
 
   // The spin loop reschedules itself, so after 20 s of fake time a live loop still has a
