@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import InkPanel from "@/components/patterns/InkPanel.svelte";
 import {
   CONFIG_EVENT,
   FRAME_BUDGET_MS,
+  CONTROL_GROUPS,
   RANGE_CONTROLS,
   RESTART_EVENT,
   STATS_EVENT,
@@ -95,5 +96,122 @@ describe("frame budget", () => {
     expect(status.textContent).not.toContain("slow");
     await fireEvent(window, new CustomEvent(STATS_EVENT, { detail: { objects: 400, stepMs: FRAME_BUDGET_MS + 4 } }));
     expect(status.textContent).toContain("slow");
+  });
+});
+
+// Per-query matchMedia: `wide` answers min-width, `reduce` answers reduced motion.
+function stubMedia({ wide = false, reduce = false } = {}) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("min-width") ? wide : query.includes("reduce") ? reduce : false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+}
+const gear = () => screen.getByRole("button", { name: "open playground controls" });
+const obstacle = () => document.querySelector<HTMLElement>('[data-ink-obstacle="panel"]')!;
+
+describe("gear box", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    stubMedia();
+  });
+
+  it("renders only the gear button when collapsed, with no transform on the obstacle", () => {
+    render(InkPanel);
+    expect(gear().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("slider")).toBeNull();
+    expect(screen.queryByLabelText(/^seed$/)).toBeNull();
+    expect(obstacle().contains(gear())).toBe(true);
+    expect(obstacle().style.transform).toBe("");
+    expect(obstacle().querySelector("[data-living]")).not.toBeNull();
+  });
+
+  it("opens on click with focus on close, and Escape closes back to the gear", async () => {
+    const user = userEvent.setup();
+    render(InkPanel);
+    expect(document.activeElement).toBe(document.body);
+    await user.click(gear());
+    const close = screen.getByRole("button", { name: "close playground controls" });
+    expect(close.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(close);
+    expect(screen.getAllByRole("slider").length).toBe(RANGE_CONTROLS.length);
+    expect(obstacle().style.transform).toBe("");
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(gear());
+    await user.click(gear());
+    await user.click(screen.getByRole("button", { name: "close playground controls" }));
+    expect(document.activeElement).toBe(gear());
+  });
+
+  it("removes the spin timer on unmount", () => {
+    vi.useFakeTimers();
+    const { unmount } = render(InkPanel);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  // The spin loop reschedules itself, so after 20 s of fake time a live loop still has a
+  // timer. jsdom's own one-shot timers (it adds one on open) drain in that time.
+  const drained = () => {
+    vi.advanceTimersByTime(20_000);
+    return vi.getTimerCount();
+  };
+
+  it("stops the spin timer while open and while the tab is hidden", async () => {
+    vi.useFakeTimers();
+    render(InkPanel);
+    await fireEvent.click(gear());
+    expect(drained()).toBe(0);
+    await fireEvent.click(screen.getByRole("button", { name: "close playground controls" }));
+    expect(drained()).toBeGreaterThan(0);
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    await fireEvent(document, new Event("visibilitychange"));
+    expect(drained()).toBe(0);
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+    await fireEvent(document, new Event("visibilitychange"));
+  });
+});
+
+describe("phone layout", () => {
+  afterEach(() => stubMedia());
+
+  it("closes every group and puts the quick buttons on top below 768 px", async () => {
+    stubMedia({ wide: false });
+    render(InkPanel);
+    await fireEvent.click(gear());
+    const groups = document.querySelectorAll("details");
+    expect(groups.length).toBe(CONTROL_GROUPS.length + 1);
+    for (const group of groups) expect(group.open).toBe(false);
+    // Closed groups keep their content in the DOM.
+    expect(screen.getAllByRole("slider", { hidden: true }).length).toBe(RANGE_CONTROLS.length);
+    const quick = document.querySelector("[data-quick-row]")!;
+    for (const name of ["Add a predator", "Add a prey", "Reset ink ambient simulation", "restart"])
+      expect(within(quick as HTMLElement).getByRole("button", { name })).toBeTruthy();
+  });
+
+  it("opens every group from 768 px, with no quick row", async () => {
+    stubMedia({ wide: true });
+    render(InkPanel);
+    await fireEvent.click(gear());
+    for (const group of document.querySelectorAll("details")) expect(group.open).toBe(true);
+    expect(document.querySelector("[data-quick-row]")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "restart" }).length).toBe(1);
+  });
+});
+
+describe("reduced motion", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    stubMedia();
+  });
+
+  it("is static: no data-living and no spin timer", () => {
+    stubMedia({ reduce: true });
+    vi.useFakeTimers();
+    render(InkPanel);
+    expect(obstacle().querySelector("[data-living]")).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
