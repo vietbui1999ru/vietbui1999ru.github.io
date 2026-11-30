@@ -10,6 +10,11 @@ function isPageLink(url: string): boolean {
   return !/\.[a-z0-9]+$/i.test(last);
 }
 
+/** True when `pathname` is the page `href` links to, with or without the trailing slash. */
+export function isCurrentPage(pathname: string, href: string): boolean {
+  return withSlash(pathname) === withSlash(href);
+}
+
 /** Adds "/" to the end of the path of an internal page link; keeps any ?query or #hash. */
 export function withSlash(url: string): string {
   if (!isPageLink(url)) return url;

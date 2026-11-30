@@ -9,6 +9,7 @@ import {
 } from "../registry";
 import { getPerfTier } from "./PerfController";
 import { useIsMobileOrTouch } from "@/hooks/useIsMobileOrTouch";
+import { isScenePath } from "./scene-paths";
 
 const SCENE_OFF = "none" as const;
 type SceneSelection = SceneId | typeof SCENE_OFF;
@@ -31,8 +32,7 @@ function deriveRouteHint(): SceneId {
 
 function isSimEnabled(): boolean {
   if (typeof window === "undefined") return false;
-  const path = window.location.pathname;
-  return path.startsWith("/sim/") || path.startsWith("/sim-test");
+  return isScenePath(window.location.pathname);
 }
 
 function SimCanvas(): React.ReactElement {
