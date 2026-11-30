@@ -28,7 +28,7 @@ function open(type: LibraryType, push = true) {
   if (type === current) return;
   built.add(type);
   current = type;
-  if (push) history.pushState({ libraryType: type }, "", `/library/${type}`);
+  if (push) history.pushState({ libraryType: type }, "", `/library/${type}/`);
 }
 
 function typeFromPath(): LibraryType | undefined {

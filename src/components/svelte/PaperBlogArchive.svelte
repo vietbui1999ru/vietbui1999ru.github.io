@@ -68,7 +68,7 @@ function stamp(iso: string): string {
   <ul data-ink-obstacle="content" class="border-t-[1.5px] border-ink">
     {#each filteredPosts as post (post.slug)}
       <li class="border-b border-journal-3">
-        <a href="/blog/{post.slug}" class="group grid gap-2 px-1 py-4 no-underline transition-all duration-200 hover:bg-journal-4 hover:pl-4 sm:grid-cols-[7rem_1fr_auto] sm:items-baseline sm:gap-5">
+        <a href="/blog/{post.slug}/" class="group grid gap-2 px-1 py-4 no-underline transition-all duration-200 hover:bg-journal-4 hover:pl-4 sm:grid-cols-[7rem_1fr_auto] sm:items-baseline sm:gap-5">
           <time class="font-mono text-step--1 text-journal-2">{stamp(post.date)}</time>
           <span>
             <span class="block font-serif text-step-1 font-semibold text-ink">{post.title}</span>

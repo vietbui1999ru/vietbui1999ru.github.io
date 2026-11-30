@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 const card = (type: LibraryCardData["type"], title: string): LibraryCardData => ({
-  href: `/library/${type}/${title}`,
+  href: `/library/${type}/${title}/`,
   title,
   type,
   status: "done",
@@ -46,7 +46,7 @@ describe("LibraryShelves", () => {
     const user = userEvent.setup();
     const { container } = render(LibraryShelves, { props: { shelves } });
     await user.click(screen.getByRole("tab", { name: "games" }));
-    expect(location.pathname).toBe("/library/game");
+    expect(location.pathname).toBe("/library/game/");
     expect(panel(container, "game")?.hidden).toBe(false);
     expect(panel(container, "book")?.hidden).toBe(true);
     expect(screen.getByRole("tab", { name: "games" }).getAttribute("aria-selected")).toBe("true");
@@ -56,7 +56,7 @@ describe("LibraryShelves", () => {
     const user = userEvent.setup();
     const { container } = render(LibraryShelves, { props: { shelves } });
     await user.click(screen.getByRole("tab", { name: "games" }));
-    history.replaceState(null, "", "/library/book");
+    history.replaceState(null, "", "/library/book/");
     window.dispatchEvent(new PopStateEvent("popstate"));
     await Promise.resolve();
     expect(panel(container, "book")?.hidden).toBe(false);

@@ -13,6 +13,7 @@ import { remarkMermaid } from "./src/lib/remark/mermaid-plugin";
 import { remarkVideo } from "./src/lib/remark/video-plugin";
 import { remarkStripComments } from "./src/lib/remark/strip-comments";
 import rehypeKatex from "rehype-katex";
+import { rehypeTrailingSlash } from "./src/lib/remark/rehype-trailing-slash";
 import { remarkPreview } from "./src/lib/remark/preview";
 import { remarkEmbeds } from "./src/lib/remark/embeds";
 import { remarkWikilinks, resolve } from "./src/lib/remark/wikilinks";
@@ -78,6 +79,9 @@ copyLibraryCovers(vaultRoot, path.resolve(__dirname, "src/assets/library"), {
 export default defineConfig({
   site,
   base,
+  // GitHub Pages serves each page from a folder and redirects /x to /x/ (one round trip
+  // per click, #37). Every internal page link ends with a slash.
+  trailingSlash: "always",
   // Every internal link loads its page's HTML once it scrolls into view, so a click
   // opens a page that is already in the cache (scripts/nav-bench.mjs: 234 ms to
   // 63 ms on a 4G phone). Astro skips this when the reader has data saving on or a
@@ -119,7 +123,7 @@ export default defineConfig({
         },
       ],
     ],
-    rehypePlugins: [rehypeKatex],
+    rehypePlugins: [rehypeKatex, rehypeTrailingSlash],
   },
   vite: {
     plugins: [tailwindcss()],

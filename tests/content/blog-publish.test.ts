@@ -29,7 +29,7 @@ describe("unpublished posts never render", () => {
       ],
       [],
     );
-    expect(feed.map((f) => f.href)).toEqual(["/blog/live"]);
+    expect(feed.map((f) => f.href)).toEqual(["/blog/live/"]);
   });
 
   it("the blog static paths and archive filter on publish", () => {
