@@ -112,7 +112,6 @@
   --ink-line: 1.5px solid var(--ink);
   --hairline: 1px solid var(--grey-3);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-gleam: 0.9s;
   --dur-idle: 7s;
   --radius: 0.625rem;
   --card: oklch(1 0 0);
@@ -527,45 +526,6 @@
    Shared utilities; usable from React and Svelte components alike.
    ================================================================ */
 
-/* 1. GLEAM — quick light sweep across a surface on hover/focus */
-.gleam {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-.gleam::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(
-    105deg,
-    transparent 40%,
-    color-mix(in oklab, var(--paper-raised) 85%, white) 50%,
-    transparent 60%
-  );
-  transform: translateX(-120%) skewX(-12deg);
-  opacity: 0;
-}
-.gleam:hover::after,
-.gleam:focus-visible::after {
-  animation: gleam-sweep var(--dur-gleam) var(--ease-out-expo) forwards;
-}
-@keyframes gleam-sweep {
-  0% {
-    transform: translateX(-120%) skewX(-12deg);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(120%) skewX(-12deg);
-    opacity: 0;
-  }
-}
-
 /* 3. UNDERLINE DRAW — journal annotation feel */
 .u-draw {
   background-image: linear-gradient(currentColor, currentColor);
@@ -613,9 +573,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gleam::after {
-    display: none;
-  }
   .u-draw,
   .lift,
   .trace::before {

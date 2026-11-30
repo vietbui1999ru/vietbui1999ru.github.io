@@ -14,7 +14,7 @@ const visibleItems = $derived(items.filter((item) => item.image));
     {#if visibleItems.length > 0}
       <div data-ink-obstacle="media" class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
         {#each visibleItems as item (item.id)}
-          <figure data-ink-obstacle="media" class="gleam lift border-[1.5px] border-ink bg-paper-raised shadow-hard-sm">
+          <figure data-ink-obstacle="media" class="lift border-[1.5px] border-ink bg-paper-raised shadow-hard-sm">
             <div class="h-1 border-b-[1.5px] border-ink {PASTEL_BG[toneFor(item.tags?.[0] ?? item.title)]}"></div>
             <a
               href={item.href ?? item.image}
