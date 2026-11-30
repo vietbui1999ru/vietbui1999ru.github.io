@@ -12,7 +12,8 @@
 // 1. Install Playwright outside the repo: `npm install playwright` in a scratch folder.
 // 2. Run `npx playwright install chromium-headless-shell` there.
 // 3. Build the site, then serve the build folder.
-// 4. Run this script with NODE_PATH set to the scratch folder's node_modules.
+// 4. Copy this script into the scratch folder and run it there. ES module imports
+//    ignore NODE_PATH, so `playwright` must resolve from the script's own folder.
 //
 // Two things change the numbers a lot:
 // - GitHub Pages redirects /path to /path/ (one round trip per click). Serve the
@@ -27,13 +28,16 @@ const HOVER_MS = 150;
 const NETWORK = { offline: false, latency: 150, downloadThroughput: (9 * 1024 * 1024) / 8, uploadThroughput: (2 * 1024 * 1024) / 8 };
 
 // Each step: start page, the link to follow (CSS selector), and the expected path.
+// The selectors match a link with or without the trailing slash (#37), so runs before
+// and after that change compare.
+const nav = (path) => `nav.sticky a[href="${path}"], nav.sticky a[href="${path}/"]`;
 const STEPS = [
-  ["/", 'nav.sticky a[href="/blog"]', "/blog"],
-  ["/blog", 'main a[href^="/blog/"]', "/blog/"],
-  ["/blog", 'nav.sticky a[href="/thoughts"]', "/thoughts"],
-  ["/thoughts", 'nav.sticky a[href="/projects"]', "/projects"],
-  ["/projects", 'nav.sticky a[href="/about"]', "/about"],
-  ["/about", 'nav.sticky a[href="/"]', "/"],
+  ["/", nav("/blog"), "/blog"],
+  ["/blog/", 'main a[href^="/blog/"]:not([href="/blog/"])', "/blog/"],
+  ["/blog/", nav("/thoughts"), "/thoughts"],
+  ["/thoughts/", nav("/projects"), "/projects"],
+  ["/projects/", nav("/about"), "/about"],
+  ["/about/", 'nav.sticky a[href="/"]', "/"],
 ];
 
 const median = (values) => {
