@@ -129,7 +129,9 @@ async function run(browser, { sim, throttle }) {
 }
 
 // The sandbox proxy needs its credentials passed separately; Chromium ignores them in the URL.
-const proxyUrl = process.env.HTTPS_PROXY ? new URL(process.env.HTTPS_PROXY) : null;
+// A local build skips the proxy: Playwright sends loopback through it, and the proxy refuses loopback.
+const isLocal = ["127.0.0.1", "localhost"].includes(new URL(BASE).hostname);
+const proxyUrl = process.env.HTTPS_PROXY && !isLocal ? new URL(process.env.HTTPS_PROXY) : null;
 const proxy = proxyUrl
   ? { server: `${proxyUrl.protocol}//${proxyUrl.host}`, username: decodeURIComponent(proxyUrl.username), password: decodeURIComponent(proxyUrl.password) }
   : undefined;
