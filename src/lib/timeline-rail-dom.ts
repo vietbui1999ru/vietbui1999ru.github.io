@@ -1,17 +1,10 @@
-import {
-  CHECKPOINT_SPIN,
-  RAIL_MOTION,
-  atRest,
-  bounceRatio,
-  spinAtRest,
-  stepRail,
-  stepSpin,
-} from "./rail-motion";
+import { RAIL_MOTION, atRest, bounceRatio, stepRail } from "./rail-motion";
+import { createCheckpointAnimator } from "./rail-checkpoints";
 import { checkpointStates, markerOffset, type RailMode } from "./timeline-rail";
 
 // Wires every server-rendered timeline rail in `root`. A frame loop moves the marker with
-// the spring in rail-motion.ts. Checkpoints near the marker spin with its speed (stepSpin)
-// and pop when they change state.
+// the spring in rail-motion.ts. Checkpoints spin and pop through rail-checkpoints.ts,
+// the same animation as the reading rail.
 //
 // Cost per frame: one layout read (the rail top), then compositor-only writes. The marker
 // moves with translate3d and the line segments with scaleY, so no frame restyles the entries
@@ -24,8 +17,6 @@ import { checkpointStates, markerOffset, type RailMode } from "./timeline-rail";
 const STOP_MS = 80;
 /** Half the marker size, so the marker centre sits on the rail position. */
 const MARKER_HALF = 6.5;
-const POP: Keyframe[] = [{ scale: 1 }, { scale: 1.45, offset: 0.4 }, { scale: 1 }];
-const POP_TIMING = { duration: 260, easing: "cubic-bezier(0.3, 1.6, 0.5, 1)" };
 
 /** Wires every rail in `root`. Returns a function that removes their listeners (#42). */
 export function installTimelineRails(root: ParentNode): () => void {
@@ -39,8 +30,7 @@ function installRail(rail: HTMLElement, reduce: MediaQueryList | undefined): () 
   const passed = rail.querySelector<HTMLElement>('[data-rail-line="passed"]');
   const upcoming = rail.querySelector<HTMLElement>('[data-rail-line="upcoming"]');
   const checkpoints = [...rail.querySelectorAll<HTMLElement>("[data-checkpoint]")];
-  const spins = checkpoints.map(() => ({ angle: 0, spin: 0 }));
-  const drawnAngles = checkpoints.map(() => 0);
+  const animator = createCheckpointAnimator();
   const body = { pos: 0, vel: 0 };
   let offsets: number[] = [];
   let height = 0;
@@ -74,32 +64,7 @@ function installRail(rail: HTMLElement, reduce: MediaQueryList | undefined): () 
       if (passed) passed.style.transform = `scaleY(${ratio.toFixed(4)})`;
       if (upcoming) upcoming.style.transform = `scaleY(${(1 - ratio).toFixed(4)})`;
     }
-    let spinning = false;
-    checkpointStates(offsets, body.pos).forEach((state, i) => {
-      const cp = checkpoints[i];
-      if (cp.dataset.state !== state) {
-        // A change after the first draw plays the stamp-like pop.
-        if (animate && cp.dataset.state) cp.animate?.(POP, POP_TIMING);
-        cp.dataset.state = state;
-      }
-      if (!animate) return;
-      const s = spins[i];
-      if (
-        spinAtRest(s) &&
-        Math.abs(offsets[i] - body.pos) >= CHECKPOINT_SPIN.near &&
-        body.vel === 0
-      )
-        return;
-      stepSpin(s, offsets[i], body, dt);
-      if (spinAtRest(s)) Object.assign(s, { angle: Math.round(s.angle / 90) * 90, spin: 0 });
-      else spinning = true;
-      const angle = Math.round((s.angle % 360) * 10) / 10;
-      if (angle !== drawnAngles[i]) {
-        drawnAngles[i] = angle;
-        cp.style.rotate = `${angle}deg`;
-      }
-    });
-    return spinning;
+    return animator.draw(checkpoints, offsets, checkpointStates(offsets, body.pos), body, dt, animate);
   };
 
   const target = (top: number) =>
