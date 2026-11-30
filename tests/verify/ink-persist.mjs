@@ -1,7 +1,8 @@
 // Checks the built pages for the persistent ink canvas (#42).
 // Usage: node tests/verify/ink-persist.mjs <outDir>
 // Every page must enable the ClientRouter. Pages with the simulation must persist the ink
-// island as "ink-ambient", except /playground, whose island must not persist.
+// island as "ink-ambient" and start it with client:afterload, except /playground, whose
+// island must not persist and starts with client:load.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -36,8 +37,13 @@ for (const page of pages) {
   const problems = [];
   if (!html.includes(ROUTER)) problems.push("no ClientRouter");
   if (islands.length !== 1) problems.push(`${islands.length} ink islands, expected 1`);
-  else if (islands[0].includes(PERSIST) !== page.persist)
-    problems.push(page.persist ? "ink island does not persist" : "ink island persists on the playground");
+  else {
+    if (islands[0].includes(PERSIST) !== page.persist)
+      problems.push(page.persist ? "ink island does not persist" : "ink island persists on the playground");
+    // The shared island starts after the page content; the playground starts at once.
+    const directive = page.persist ? 'client="afterload"' : 'client="load"';
+    if (!islands[0].includes(directive)) problems.push(`ink island lacks ${directive}`);
+  }
   if (problems.length > 0) {
     console.error(`${page.file}: ${problems.join("; ")}`);
     failed = true;

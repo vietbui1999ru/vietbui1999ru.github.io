@@ -19,7 +19,7 @@ Facts this spec relies on:
 - The simulation step is cheap (about 0.25 ms per frame for 10 objects in the playground readout). The cost to defer is the download, the parse and the drawing.
 
 ## Design
-- Directive `client:afterload`, in `src/lib/directives/afterload.ts`, added by a small integration in `astro.config.ts`. It waits for the window `load` event (or goes on at once when `document.readyState` is `"complete"`). Then it calls `requestIdleCallback(hydrate, { timeout: 500 })`, or `setTimeout(hydrate, 200)` where `requestIdleCallback` is missing.
+- Directive `client:afterload`, in `src/lib/directives/afterload.ts`, added by a small integration in `astro.config.ts`. It waits for the window `load` event, or for 3000 ms, whichever comes first (or goes on at once when `document.readyState` is `"complete"`). Then it calls `requestIdleCallback(hydrate, { timeout: 500 })`, or `setTimeout(hydrate, 200)` where `requestIdleCallback` is missing.
 - Non-playground pages: `<InkAmbient client:afterload transition:persist="ink-ambient" />`. `/playground/` keeps `client:load`, because there the simulation is the content.
 - Click queue: `spawn-state.ts` gets `requestSpawn(role)`, `requestReset()` and `attachSpawnConsumer(handlers)`.
   - With no consumer attached, a request waits in a queue, stamped with `performance.now()`. The queue keeps at most `MANUAL_SPAWN_CAP` spawns per role. Several resets collapse into one, and a reset clears the spawns queued before it. A request older than 3000 ms is dropped when the queue drains.
@@ -35,7 +35,7 @@ Facts this spec relies on:
 ## Acceptance Criteria
 - AC-1: In the production build, every non-playground page with the simulation renders the ink island with `client="afterload"` and `data-astro-transition-persist="ink-ambient"`. `/playground/` renders it with `client="load"`. The check extends `tests/verify/ink-persist.mjs`.
   verify: `VAULT_ROOT=tests/fixtures/garden-vault npx astro build --outDir .cache/verify-ink-idle >/dev/null && node tests/verify/ink-persist.mjs .cache/verify-ink-idle`
-- AC-2: The directive waits for the window `load` event, then for `requestIdleCallback` with a 500 ms timeout, then hydrates. When the document is already complete, it skips the wait for `load`. Without `requestIdleCallback`, it hydrates after 200 ms.
+- AC-2: The directive waits for the window `load` event or 3000 ms, whichever comes first, then for `requestIdleCallback` with a 500 ms timeout, then hydrates once. When the document is already complete, it skips the wait for `load`. Without `requestIdleCallback`, it hydrates after 200 ms.
   verify: `npx vitest run tests/lib/afterload-directive.test.ts`
 - AC-3: The queue rules hold in `spawn-state.ts`: queueing with no consumer, the per-role limit, reset collapsing and clearing earlier spawns, the 3000 ms expiry by `performance.now()`, in-order draining on attach, direct forwarding while attached, and queueing again after detach.
   verify: `npx vitest run tests/lib/ink-spawn-state.test.ts -t "queue"`
@@ -81,5 +81,5 @@ Allowed test changes: `tests/components/paper-nav-spawn.test.ts` asserts window 
 
 ## Open Questions
 - The idle cap after `load`. Default: 500 ms.
-- A cap on the wait for `load`. Nothing caps it, so heavy media or a slow third-party request (for example the KaTeX stylesheet) delays the pens until `load` fires. Default: no cap. If AC-11 shows long delays, add a maximum wait of 3000 ms (whichever fires first), and run the critic again.
+- A cap on the wait for `load`. Owner decision (2026-11-30): cap it at 3000 ms, so heavy media or a slow third-party request (for example the KaTeX stylesheet) delays the pens by 3 s at most.
 - The fade length. Default: 300 ms.

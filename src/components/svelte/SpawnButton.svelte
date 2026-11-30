@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onDestroy, type Snippet } from "svelte";
 import { createSubscriber } from "svelte/reactivity";
-import { getSpawnState, subscribeSpawnState } from "@/lib/ink-ambient/spawn-state";
+import { getSpawnState, requestSpawn, subscribeSpawnState } from "@/lib/ink-ambient/spawn-state";
 
 // A pen or pencil button with the manual spawn cap (#42). At the cap it looks disabled
 // (aria-disabled, greyed) but still takes clicks: a click spawns nothing, shakes the
@@ -34,7 +34,8 @@ onDestroy(() => clearTimeout(noteTimer));
 
 function click() {
   if (!full) {
-    window.dispatchEvent(new CustomEvent(role === "predator" ? "ink-ambient-add-predator" : "ink-ambient-add-prey"));
+    // Queued until the ink island starts (it starts after the page content).
+    requestSpawn(role);
     return;
   }
   note = limitLabel;

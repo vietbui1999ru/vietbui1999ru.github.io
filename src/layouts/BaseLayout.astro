@@ -12,6 +12,8 @@ import { usesSnapshot } from "@/lib/ink-ambient/sim-config";
 const { enableInkAmbient = false, katex = false } = Astro.props;
 // The shared ink canvas persists across navigations (#42). The playground runs its own
 // world, so its island has no persist name and a visit drops the shared canvas.
+// The shared island starts after the page content (client:afterload); on the playground
+// the simulation is the content, so it starts at once (client:load).
 const persistInk = usesSnapshot(Astro.url.pathname);
 ---
 
@@ -43,7 +45,7 @@ const persistInk = usesSnapshot(Astro.url.pathname);
     <PaperNav pathname={Astro.url.pathname} client:load />
     <PaperMobileNav pathname={Astro.url.pathname} client:load />
     {enableInkAmbient && persistInk && (
-      <InkAmbient pathname={Astro.url.pathname} client:load transition:persist="ink-ambient" />
+      <InkAmbient pathname={Astro.url.pathname} client:afterload transition:persist="ink-ambient" />
     )}
     {enableInkAmbient && !persistInk && <InkAmbient pathname={Astro.url.pathname} client:load />}
     <!-- Fixed UI that must sit above the ink canvas (z-30); main is its own z-10 stacking context. -->
