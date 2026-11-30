@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyStoredPreferences, onPageLoad } from "@/lib/page-lifecycle";
+import {
+  applyStoredPreferences,
+  keepPreferencesAcrossSwaps,
+  onPageLoad,
+} from "@/lib/page-lifecycle";
 
 const pageLoad = () => document.dispatchEvent(new Event("astro:page-load"));
 const beforeSwap = () => document.dispatchEvent(new Event("astro:before-swap"));
@@ -89,5 +93,26 @@ describe("theme", () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("dark") }));
     applyStoredPreferences(root);
     expect(root.classList.contains("dark")).toBe(true);
+  });
+
+  // The swap copies the incoming <html> attributes over the old ones. If the incoming root
+  // lacks `dark`, the new body paints light first and fades to dark (the dark-mode flash).
+  it("sets the preferences on the incoming document before the swap", () => {
+    localStorage.setItem("theme", "dark");
+    localStorage.setItem("ink-ambient", "off");
+    const stop = keepPreferencesAcrossSwaps();
+    const newDocument = document.implementation.createHTMLDocument("next");
+    document.dispatchEvent(Object.assign(new Event("astro:before-swap"), { newDocument }));
+    stop();
+    expect(newDocument.documentElement.classList.contains("dark")).toBe(true);
+    expect(newDocument.documentElement.classList.contains("ink-ambient-disabled")).toBe(true);
+  });
+
+  it("stops listening after the returned function runs", () => {
+    localStorage.setItem("theme", "dark");
+    keepPreferencesAcrossSwaps()();
+    const newDocument = document.implementation.createHTMLDocument("next");
+    document.dispatchEvent(Object.assign(new Event("astro:before-swap"), { newDocument }));
+    expect(newDocument.documentElement.classList.contains("dark")).toBe(false);
   });
 });
