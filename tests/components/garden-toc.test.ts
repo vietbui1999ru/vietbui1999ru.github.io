@@ -198,6 +198,28 @@ describe("GardenToc reading rail", () => {
     for (const cp of checkpoints()) expect(cp.animate).not.toHaveBeenCalled();
   });
 
+  it("spin: checkpoints spin as the marker passes, then land square and the loop stops", () => {
+    const { checkpoints } = setup();
+    const angle = (cp: HTMLElement) => Number.parseFloat(cp.style.rotate || "0");
+    scrollTo(3300); // the marker glides from the first checkpoint to the last
+    let peak = 0;
+    for (let i = 0; i < 400; i++) {
+      frames(1);
+      peak = Math.max(peak, ...checkpoints().map((cp) => Math.abs(angle(cp) % 90)));
+    }
+    expect(peak).toBeGreaterThan(5);
+    for (const cp of checkpoints()) expect(angle(cp) % 90).toBe(0);
+    expect(queue).toHaveLength(0);
+  });
+
+  it("spin: under reduced motion no checkpoint rotates", () => {
+    reduced = true;
+    const { checkpoints } = setup();
+    scrollTo(3300);
+    frames(50);
+    for (const cp of checkpoints()) expect(cp.style.rotate).toBe("");
+  });
+
   it("breakpoint: the rail shows only at lg and up, the collapsed TOC only below lg", () => {
     const { container, nav } = setup();
     expect(nav.classList.contains("hidden")).toBe(true);

@@ -1,4 +1,5 @@
 import { RAIL_MOTION, atRest, bounceRatio, stepRail } from "./rail-motion";
+import { createCheckpointAnimator } from "./rail-checkpoints";
 import { readingCheckpointStates, readingLine, readingMarkerOffset } from "./reading-rail";
 
 // Drives the reading rail in the sidebar TOC with the spring in rail-motion.ts. The marker
@@ -6,19 +7,18 @@ import { readingCheckpointStates, readingLine, readingMarkerOffset } from "./rea
 // document y under the pointer, so moving the pointer or scrolling moves the marker. In
 // scroll mode it is readingLine (30% down the viewport, catching up at the scroll end).
 // While the line moves, the marker chases with no overshoot. When it stops, the marker
-// bounces by the speed of the last movement.
+// bounces by the speed of the last movement. Checkpoints spin and pop through
+// rail-checkpoints.ts, the same animation as the timeline rail.
 //
 // Heading tops, checkpoint offsets and the content bottom are cached and measured again
 // on resize. GardenToc installs the rail again when its entries change (variant-change).
 // Each frame reads only scrollY and writes only transforms. The loop runs only while the
-// rail is on screen and the marker moves.
+// rail is on screen and the marker or a checkpoint moves.
 
 /** Reading line idle this long (ms) counts as stopped. */
 const STOP_MS = 80;
 /** Half the marker size, so the marker centre sits on the rail position. */
 const MARKER_HALF = 6.5;
-const POP: Keyframe[] = [{ scale: 1 }, { scale: 1.45, offset: 0.4 }, { scale: 1 }];
-const POP_TIMING = { duration: 260, easing: "cubic-bezier(0.3, 1.6, 0.5, 1)" };
 
 /** Wires the rail inside `nav`. Returns a function that removes every listener. */
 export function installReadingRail(nav: HTMLElement): () => void {
@@ -29,6 +29,7 @@ export function installReadingRail(nav: HTMLElement): () => void {
   const upcoming = rail.querySelector<HTMLElement>('[data-rail-line="upcoming"]');
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const body = { pos: 0, vel: 0 };
+  const animator = createCheckpointAnimator();
   let checkpoints: HTMLElement[] = [];
   let offsets: number[] = [];
   let headingTops: number[] = [];
@@ -76,7 +77,8 @@ export function installReadingRail(nav: HTMLElement): () => void {
   const target = () =>
     readingMarkerOffset({ headingTops, checkpoints: offsets, readingLine: line(), railHeight: height });
 
-  const draw = (animate: boolean) => {
+  /** Writes the marker and checkpoints; returns true while any checkpoint still spins. */
+  const draw = (dt: number, animate: boolean) => {
     if (body.pos !== drawnPos) {
       drawnPos = body.pos;
       const ratio = height > 0 ? body.pos / height : 0;
@@ -84,12 +86,7 @@ export function installReadingRail(nav: HTMLElement): () => void {
       if (passed) passed.style.transform = `scaleY(${ratio.toFixed(4)})`;
       if (upcoming) upcoming.style.transform = `scaleY(${(1 - ratio).toFixed(4)})`;
     }
-    readingCheckpointStates(offsets, body.pos).forEach((state, i) => {
-      const cp = checkpoints[i];
-      if (cp.dataset.state === state) return;
-      if (animate && cp.dataset.state) cp.animate?.(POP, POP_TIMING);
-      cp.dataset.state = state;
-    });
+    return animator.draw(checkpoints, offsets, readingCheckpointStates(offsets, body.pos), body, dt, animate);
   };
 
   const tick = (now: number) => {
@@ -103,8 +100,8 @@ export function installReadingRail(nav: HTMLElement): () => void {
     else stepRail(body, goal, height, dt, bounce, RAIL_MOTION);
     const settled = atRest(body, goal) && !moving;
     if (settled) Object.assign(body, { pos: goal, vel: 0 });
-    draw(!reduced);
-    if (settled || !visible) {
+    const spinning = draw(dt, !reduced);
+    if ((settled && !spinning) || !visible) {
       moveSpeed = 0;
       frame = 0;
     } else frame = requestAnimationFrame(tick);
@@ -163,7 +160,7 @@ export function installReadingRail(nav: HTMLElement): () => void {
   // Place the marker at its first target with no motion.
   measure();
   body.pos = target();
-  draw(false);
+  draw(0, false);
   rail.dataset.railReady = "";
 
   return () => {
