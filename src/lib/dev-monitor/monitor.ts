@@ -1,8 +1,21 @@
-import { describeElement, pushCapped, speed, statusClass, type Sample } from "./metrics";
+import {
+  busyShare,
+  describeElement,
+  pushCapped,
+  speed,
+  statusClass,
+  summarize,
+  switchBreakdown,
+  switchTone,
+  type Sample,
+  type SwitchMarks,
+  type Task,
+} from "./metrics";
 import { createPanel, type Panel } from "./panel";
 
-// Dev-only live monitor: mouse and timeline-rail motion, clicks, page timing, routes,
-// network status and errors. BaseLayout loads it only under `astro dev`.
+// Live monitor: page-switch performance first, then clicks, routes, network status and
+// errors, with mouse and timeline-rail motion folded away. BaseLayout loads it under
+// `astro dev`, or in a build when the visit was opened with `?perf`.
 // Playwright reads window.__devMonitor: `trace` (one row per frame) and `events`.
 
 export interface TraceRow {
@@ -30,25 +43,133 @@ export function installDevMonitor() {
   const state = { trace: [] as TraceRow[], events: [] as MonitorEvent[] };
   window.__devMonitor = state;
   const panel = createPanel({
-    pointer: [
-      ["ptr", "position"],
-      ["ptrSpeed", "speed"],
-    ],
-    rail: [
-      ["railPos", "target"],
-      ["railSpeed", "speed"],
-      ["railLag", "lag"],
-      ["railBounce", "bounce"],
-    ],
-    page: [["motion", "motion"]],
+    title: `dev monitor · ${import.meta.env.DEV ? "dev" : "build"}`,
+    sections: {
+      perf: [
+        ["switch", "switch"],
+        ["recent", "recent"],
+        ["load", "load"],
+        ["weight", "weight"],
+        ["main", "main"],
+      ],
+    },
+    folded: {
+      name: "motion",
+      sections: {
+        pointer: [
+          ["ptr", "position"],
+          ["ptrSpeed", "speed"],
+        ],
+        rail: [
+          ["railPos", "target"],
+          ["railSpeed", "speed"],
+          ["railLag", "lag"],
+          ["railBounce", "bounce"],
+        ],
+        page: [["motion", "motion"]],
+      },
+    },
   });
   const add: Add = (kind, text, level = "info") => {
     const event = { t: Math.round(performance.now()), kind, text, level };
     pushCapped(state.events, event, 200);
     panel.log(event);
   };
+  // A swap replaces the body and drops the panel; put the same panel back.
+  document.addEventListener("astro:after-swap", () => panel.attach());
   trackMotion(state.trace, panel);
+  trackPerf(panel, add);
   watchEvents(add, panel);
+}
+
+const supports = (type: string) =>
+  typeof PerformanceObserver !== "undefined" &&
+  (PerformanceObserver.supportedEntryTypes ?? []).includes(type);
+
+const RECENT_SWITCHES = 10;
+const BUSY_WINDOW_MS = 5000;
+const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
+
+/**
+ * Page-switch timing from the ClientRouter events, the load metrics of the full page
+ * load, the bytes moved since the last switch, and the main-thread long-task share.
+ */
+function trackPerf(panel: Panel, add: Add) {
+  let marks: SwitchMarks | null = null;
+  let since = 0;
+  const times: number[] = [];
+  const tasks: Task[] = [];
+  const now = () => performance.now();
+  const on = (type: string, fn: () => void) => document.addEventListener(type, fn);
+
+  // A new switch replaces any pending marks (a second click aborts the first).
+  on("astro:before-preparation", () => (marks = { start: now() }));
+  on("astro:after-preparation", () => marks && (marks.fetched = now()));
+  on("astro:after-swap", () => marks && (marks.swapped = now()));
+  on("astro:page-load", () => {
+    const pending = marks;
+    marks = null;
+    // A hard load fires page-load with no start: nothing to record.
+    if (pending?.start === undefined) return;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        pending.painted = now();
+        const split = switchBreakdown(pending);
+        if (!split) return;
+        since = pending.start!;
+        pushCapped(times, split.total, RECENT_SWITCHES);
+        const tone = switchTone(split.total);
+        panel.setSwitch(`switch ${split.total}ms`, tone);
+        panel.set(
+          "switch",
+          `${split.total} ms (fetch ${split.fetch} · swap ${split.swap} · paint ${split.paint})`,
+          tone,
+        );
+        const { count, median, max } = summarize(times);
+        panel.set("recent", `median ${median} · max ${max} ms (${count})`);
+        add("route", `switch ${location.pathname} ${split.total}ms`, tone);
+      }),
+    );
+  });
+
+  const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  const fcp = performance.getEntriesByType("paint").find((e) => e.name === "first-contentful-paint");
+  let lcp: number | null = null;
+  const showLoad = () =>
+    panel.set(
+      "load",
+      `ttfb ${nav ? Math.round(nav.responseStart) : "-"} · fcp ${fcp ? Math.round(fcp.startTime) : "-"} · lcp ${lcp ?? "-"} ms`,
+    );
+  showLoad();
+  if (supports("largest-contentful-paint")) {
+    new PerformanceObserver((list) => {
+      const last = list.getEntries().at(-1);
+      if (last) lcp = Math.round(last.startTime);
+      showLoad();
+    }).observe({ type: "largest-contentful-paint", buffered: true });
+  }
+  const longTasks = supports("longtask");
+  if (longTasks) {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) pushCapped(tasks, { start: e.startTime, duration: e.duration }, 200);
+    }).observe({ type: "longtask", buffered: true });
+  }
+
+  // Weight and main thread change slowly: refresh them once a second while open.
+  setInterval(() => {
+    if (!panel.open) return;
+    let bytes = 0;
+    let js = 0;
+    for (const e of performance.getEntriesByType("resource") as PerformanceResourceTiming[]) {
+      if (e.startTime < since) continue;
+      bytes += e.transferSize ?? 0;
+      if (e.initiatorType === "script" || /\.m?js(\?|$)/.test(e.name)) js += e.transferSize ?? 0;
+    }
+    panel.set("weight", `${kb(bytes)} (js ${kb(js)}) since last switch`);
+    if (!longTasks) return panel.set("main", "-");
+    const busy = busyShare(tasks, now(), BUSY_WINDOW_MS);
+    panel.set("main", `${busy.ms} ms long tasks in 5 s (${Math.round(busy.share * 100)}%)`, busy.share > 0.25 ? "warn" : "info");
+  }, 1000);
 }
 
 /** Each frame: pointer speed, and the rail under the pointer (or the first visible one). */
@@ -151,7 +272,7 @@ function watchEvents(add: Add, panel: Panel) {
   addEventListener("popstate", () => add("route", `popstate ${location.pathname}`));
 
   // Resource timing gives status for every request, prefetches included (Chromium 109+).
-  new PerformanceObserver((list) => {
+  if (supports("resource")) new PerformanceObserver((list) => {
     for (const entry of list.getEntries() as (PerformanceResourceTiming & {
       responseStatus?: number;
     })[]) {

@@ -71,8 +71,19 @@ const persistInk = usesSnapshot(Astro.url.pathname);
       });
       // The swap replaces the <html> attributes; restore the theme before the new page paints.
       document.addEventListener("astro:after-swap", () => applyStoredPreferences(document.documentElement));
-      // Dev monitor: only under `astro dev`; the production build drops this import.
-      if (import.meta.env.DEV) void import("@/lib/dev-monitor/monitor").then((m) => m.installDevMonitor());
+      // Monitor: always under `astro dev`. In a build, `?perf` turns it on for this visit
+      // and `?perf=off` turns it off; without the flag the import is never reached.
+      if (import.meta.env.DEV || perfFlag()) void import("@/lib/dev-monitor/monitor").then((m) => m.installDevMonitor());
+      function perfFlag(): boolean {
+        try {
+          const perf = new URLSearchParams(location.search).get("perf");
+          if (perf === "off") sessionStorage.removeItem("dev-monitor");
+          else if (perf !== null) sessionStorage.setItem("dev-monitor", "on");
+          return sessionStorage.getItem("dev-monitor") === "on";
+        } catch {
+          return false;
+        }
+      }
     </script>
   </body>
 </html>
