@@ -73,6 +73,7 @@ const persistInk = usesSnapshot(Astro.url.pathname);
       document.addEventListener("astro:after-swap", () => applyStoredPreferences(document.documentElement));
       // Monitor: always under `astro dev`. In a build, `?perf` turns it on for this visit
       // and `?perf=off` turns it off; without the flag the import is never reached.
+      // This script runs once per full load, so the flag is read on full loads only.
       if (import.meta.env.DEV || perfFlag()) void import("@/lib/dev-monitor/monitor").then((m) => m.installDevMonitor());
       function perfFlag(): boolean {
         try {

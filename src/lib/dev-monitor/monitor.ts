@@ -132,6 +132,9 @@ function trackPerf(panel: Panel, add: Add) {
     );
   });
 
+  // The resource buffer holds 250 entries by default; unbundled dev modules fill it on
+  // the first load, and later entries would be dropped (weight would read 0).
+  performance.setResourceTimingBufferSize?.(2000);
   const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
   const fcp = performance.getEntriesByType("paint").find((e) => e.name === "first-contentful-paint");
   let lcp: number | null = null;
@@ -165,7 +168,7 @@ function trackPerf(panel: Panel, add: Add) {
       bytes += e.transferSize ?? 0;
       if (e.initiatorType === "script" || /\.m?js(\?|$)/.test(e.name)) js += e.transferSize ?? 0;
     }
-    panel.set("weight", `${kb(bytes)} (js ${kb(js)}) since last switch`);
+    panel.set("weight", `${kb(bytes)} (js ${kb(js)}) since ${since ? "last switch" : "load"}`);
     if (!longTasks) return panel.set("main", "-");
     const busy = busyShare(tasks, now(), BUSY_WINDOW_MS);
     panel.set("main", `${busy.ms} ms long tasks in 5 s (${Math.round(busy.share * 100)}%)`, busy.share > 0.25 ? "warn" : "info");
