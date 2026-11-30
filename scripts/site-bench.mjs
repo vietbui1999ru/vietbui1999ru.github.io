@@ -5,6 +5,7 @@
 //
 // Usage: node scripts/site-bench.mjs [base-url] [runs]
 //   CPU=1x|4x limits the CPU configs; SIM_ORDER=off-first runs the simulation off first.
+//   NET=slow4g throttles the network to Lighthouse slow 4G (see bench-net.mjs).
 //   The first config of a session can run against cold caches: rerun in the other order
 //   before you read a difference as a cost.
 //
@@ -13,14 +14,17 @@
 // 2. Run `npx playwright install chromium-headless-shell` there. On Ubuntu 26.04 the
 //    repo mise.toml sets PLAYWRIGHT_HOST_PLATFORM_OVERRIDE, and the browser needs
 //    libasound2t64.
-// 3. Copy this script into the scratch folder and run it there. ES module imports
+// 3. Copy this script and bench-net.mjs into the scratch folder and run it there. ES module imports
 //    ignore NODE_PATH, so `playwright` must resolve from the script's own folder.
 //
 // If HTTPS_PROXY is set, Chromium uses that proxy, with its credentials passed
 // separately (Chromium ignores credentials inside the proxy URL).
 import { chromium } from "playwright";
+import { netConditions } from "./bench-net.mjs";
 
 const BASE = process.argv[2] ?? "https://vietbui1999ru.github.io";
+const NET = process.env.NET ?? "none";
+const NET_CONDITIONS = netConditions(NET);
 const RUNS = Number(process.argv[3] ?? 3);
 const median = (xs) => {
   const s = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
@@ -66,6 +70,7 @@ async function run(browser, { sim, throttle }) {
   await cdp.send("Network.enable");
   await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
   if (throttle) await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  if (NET_CONDITIONS) await cdp.send("Network.emulateNetworkConditions", NET_CONDITIONS);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
 
@@ -124,7 +129,9 @@ async function run(browser, { sim, throttle }) {
 }
 
 // The sandbox proxy needs its credentials passed separately; Chromium ignores them in the URL.
-const proxyUrl = process.env.HTTPS_PROXY ? new URL(process.env.HTTPS_PROXY) : null;
+// A local build skips the proxy: Playwright sends loopback through it, and the proxy refuses loopback.
+const isLocal = ["127.0.0.1", "localhost"].includes(new URL(BASE).hostname);
+const proxyUrl = process.env.HTTPS_PROXY && !isLocal ? new URL(process.env.HTTPS_PROXY) : null;
 const proxy = proxyUrl
   ? { server: `${proxyUrl.protocol}//${proxyUrl.host}`, username: decodeURIComponent(proxyUrl.username), password: decodeURIComponent(proxyUrl.password) }
   : undefined;
@@ -140,7 +147,7 @@ for (const throttle of throttles) {
     const navPages = Object.keys(runs[0].navTimes);
     out.navPerPage = Object.fromEntries(navPages.map((p) => [p, median(runs.map((r) => r.navTimes[p]))]));
     out.errors = runs.reduce((s, r) => s + r.errors, 0);
-    console.log(JSON.stringify({ cpu: throttle ? "4x" : "1x", sim: sim ? "on" : "off", ...out }));
+    console.log(JSON.stringify({ cpu: throttle ? "4x" : "1x", net: NET, sim: sim ? "on" : "off", ...out }));
   }
 }
 await browser.close();

@@ -5,6 +5,7 @@ import { isCurrentPage } from "@/lib/urls";
 import PenIcon from "@/components/icons/PenIcon.svelte";
 import PencilIcon from "@/components/icons/PencilIcon.svelte";
 import SpawnButton from "@/components/svelte/SpawnButton.svelte";
+import { requestReset } from "@/lib/ink-ambient/spawn-state";
 import { Circle, Moon, PenTool, RotateCcw, Sun } from "@lucide/svelte";
 
 let { pathname }: { pathname: string } = $props();
@@ -88,7 +89,7 @@ function toggleInkAmbient() {
           <PencilIcon class="text-ink" />
         </SpawnButton>
         <button
-          onclick={() => window.dispatchEvent(new CustomEvent("ink-ambient-reset"))}
+          onclick={requestReset}
           aria-label="Reset ink ambient simulation"
           class="lift grid h-8 w-8 cursor-pointer place-items-center border-[1.5px] border-ink bg-paper-raised text-sm text-ink shadow-hard-sm"
         >

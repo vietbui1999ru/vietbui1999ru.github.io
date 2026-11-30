@@ -87,7 +87,23 @@ export default defineConfig({
   // 63 ms on a 4G phone). Astro skips this when the reader has data saving on or a
   // 2G connection.
   prefetch: { prefetchAll: true, defaultStrategy: "viewport" },
-  integrations: [react(), svelte(), publishPreview()],
+  integrations: [
+    react(),
+    svelte(),
+    publishPreview(),
+    {
+      // client:afterload starts an island after the page content (see the directive file).
+      name: "client-afterload",
+      hooks: {
+        "astro:config:setup": ({ addClientDirective }) =>
+          addClientDirective({
+            name: "afterload",
+            // A plain path: esbuild, which bundles the directive, cannot resolve file:// URLs.
+            entrypoint: path.resolve(__dirname, "src/lib/directives/afterload.ts"),
+          }),
+      },
+    },
+  ],
   markdown: {
     shikiConfig: {
       themes: { light: "github-light", dark: "github-dark" },

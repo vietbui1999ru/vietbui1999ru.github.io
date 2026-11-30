@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PaperNav from "@/components/svelte/PaperNav.svelte";
-import { resetSpawnState, setSpawnState } from "@/lib/ink-ambient/spawn-state";
+import { attachSpawnConsumer, resetSpawnState, setSpawnState } from "@/lib/ink-ambient/spawn-state";
 
 let reduced = false;
 beforeEach(() => {
@@ -21,22 +21,38 @@ const noteOf = (button: HTMLElement) => button.parentElement!.querySelector<HTML
 
 const fullPens ={ predator: { count: 6, full: true }, prey: { count: 1, full: false } };
 
-function setup() {
+// The buttons send requests through the spawn queue (spec: ink-idle); a consumer stands in
+// for the ink island and records them with the old event names.
+function setup({ attach = true } = {}) {
   render(PaperNav, { props: { pathname: "/" } });
   const spawned: string[] = [];
-  const record = (e: Event) => spawned.push(e.type);
-  window.addEventListener("ink-ambient-add-predator", record);
-  window.addEventListener("ink-ambient-add-prey", record);
+  const consumer = {
+    spawn: (role: string) => spawned.push(`ink-ambient-add-${role}`),
+    reset: () => spawned.push("ink-ambient-reset"),
+  };
+  let detach = attach ? attachSpawnConsumer(consumer) : () => {};
   return {
     spawned,
+    attach: () => (detach = attachSpawnConsumer(consumer)),
     pen: () => screen.getByRole("button", { name: /predator|pen limit/i }),
     pencil: () => screen.getByRole("button", { name: /prey|pencil limit/i }),
-    stop: () => {
-      window.removeEventListener("ink-ambient-add-predator", record);
-      window.removeEventListener("ink-ambient-add-prey", record);
-    },
+    stop: () => detach(),
   };
 }
+
+describe("before the ink island starts", () => {
+  it("queues pen, pencil and reset clicks and delivers them once the island attaches", () => {
+    const { spawned, attach, pen, pencil, stop } = setup({ attach: false });
+    pen().click();
+    pencil().click();
+    expect(spawned).toEqual([]);
+    attach();
+    expect(spawned).toEqual(["ink-ambient-add-predator", "ink-ambient-add-prey"]);
+    screen.getByRole("button", { name: "Reset ink ambient simulation" }).click();
+    expect(spawned.at(-1)).toBe("ink-ambient-reset");
+    stop();
+  });
+});
 
 describe("pen and pencil buttons at the manual cap", () => {
   it("spawn normally under the cap", () => {

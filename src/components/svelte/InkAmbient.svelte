@@ -28,7 +28,7 @@ import {
   spawnInitialBatch,
   spawnStateOf,
 } from "@/lib/ink-ambient/world";
-import { setSpawnState } from "@/lib/ink-ambient/spawn-state";
+import { attachSpawnConsumer, setSpawnState } from "@/lib/ink-ambient/spawn-state";
 import { watchPage } from "@/lib/ink-ambient/page-watch";
 import type { PointerState } from "@/lib/ink-ambient/types";
 
@@ -72,6 +72,7 @@ onMount(() => {
   if (!context) return;
 
   const renderer = new InkRenderer(canvas);
+  const readyCanvas = canvas;
   // The playground runs a fresh world each visit and never touches the shared
   // snapshot, so its settings and objects cannot reach other pages (#22).
   const persist = usesSnapshot(pathname);
@@ -168,6 +169,8 @@ onMount(() => {
       accumulator = 0;
     }
     renderer.draw(objects, effects, world.obstacles, world.width, world.height, now, world.config);
+    // The canvas fades in once it has a first frame (CSS on data-ink-ready).
+    if (!readyCanvas.hasAttribute("data-ink-ready")) readyCanvas.setAttribute("data-ink-ready", "");
     if (now - lastSave > 7000) {
       save(Date.now());
       lastSave = now;
@@ -435,9 +438,16 @@ onMount(() => {
     window.addEventListener(RESTART_EVENT, onInkAmbientRestart);
   }
   setSpawnState(spawnStateOf(world));
+  // Pen, pencil and reset clicks made before the island started wait in the spawn queue.
+  // Attach after the world is restored and the listeners are in, so they act on it.
+  const detachSpawns = attachSpawnConsumer({
+    spawn: (role) => (role === "predator" ? onInkAmbientAddPredator() : onInkAmbientAddPrey()),
+    reset: onInkAmbientReset,
+  });
   start();
 
   return () => {
+    detachSpawns();
     save();
     stop();
     pageWatch.disconnect();
@@ -472,5 +482,19 @@ onMount(() => {
     height: 100vh;
     pointer-events: none;
     overflow: hidden;
+    /* Hidden until the first frame is drawn, then faded in, so the pens do not pop in
+       after the page content (the island starts after load). */
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+  /* :global: the attribute is set from script, so Svelte cannot see it in the markup
+     and would drop a plain selector. */
+  .ink-ambient-canvas:global([data-ink-ready]) {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ink-ambient-canvas {
+      transition: none;
+    }
   }
 </style>
