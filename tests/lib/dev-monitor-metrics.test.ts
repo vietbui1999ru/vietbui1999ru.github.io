@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { describeElement, pushCapped, speed, statusClass } from "@/lib/dev-monitor/metrics";
+import {
+  busyShare,
+  describeElement,
+  pushCapped,
+  speed,
+  statusClass,
+  summarize,
+  switchBreakdown,
+  switchTone,
+} from "@/lib/dev-monitor/metrics";
 
 describe("speed", () => {
   it("is 0 with fewer than two samples", () => {
@@ -44,5 +53,58 @@ describe("describeElement", () => {
     a.className = "nav-link big";
     a.textContent = "  the   library page link here ";
     expect(describeElement(a)).toBe('a#go.nav-link "the library page link he"');
+  });
+});
+
+describe("switchBreakdown", () => {
+  it("splits a switch into fetch, swap and paint, in whole ms", () => {
+    expect(switchBreakdown({ start: 100, fetched: 240.4, swapped: 262.6, painted: 300.2 })).toEqual({
+      total: 200,
+      fetch: 140,
+      swap: 22,
+      paint: 38,
+    });
+  });
+
+  it("is null when a mark is missing or out of order", () => {
+    expect(switchBreakdown({ start: 100, fetched: 200, swapped: 250 })).toBeNull();
+    expect(switchBreakdown({ fetched: 200, swapped: 250, painted: 300 })).toBeNull();
+    expect(switchBreakdown({ start: 100, fetched: 260, swapped: 250, painted: 300 })).toBeNull();
+  });
+});
+
+describe("summarize", () => {
+  it("is all zero for no switches", () => {
+    expect(summarize([])).toEqual({ count: 0, median: 0, max: 0 });
+  });
+
+  it("gives the count, the median and the slowest", () => {
+    expect(summarize([300, 100, 200])).toEqual({ count: 3, median: 200, max: 300 });
+    expect(summarize([100, 400, 200, 300])).toEqual({ count: 4, median: 250, max: 400 });
+  });
+});
+
+describe("busyShare", () => {
+  it("sums long-task time inside the window only", () => {
+    // Window 5000..10000: the first task overlaps by 100 ms, the second fully (200), the third not at all.
+    const tasks = [
+      { start: 4900, duration: 200 },
+      { start: 7000, duration: 200 },
+      { start: 1000, duration: 300 },
+    ];
+    expect(busyShare(tasks, 10_000, 5000)).toEqual({ ms: 300, share: 0.06 });
+  });
+
+  it("is zero with no tasks", () => {
+    expect(busyShare([], 10_000, 5000)).toEqual({ ms: 0, share: 0 });
+  });
+});
+
+describe("switchTone", () => {
+  it("is info up to 300 ms, warn up to 1000 ms, error above", () => {
+    expect(switchTone(300)).toBe("info");
+    expect(switchTone(301)).toBe("warn");
+    expect(switchTone(1000)).toBe("warn");
+    expect(switchTone(1001)).toBe("error");
   });
 });

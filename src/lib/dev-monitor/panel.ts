@@ -1,5 +1,6 @@
-// Panel UI for the dev monitor: a header with counters, labelled rows per section, and an
-// event log. It fits phones: full width minus a gutter, above the mobile nav, collapsed at start.
+// Panel UI for the dev monitor: a header with badges, labelled rows per section, a folded
+// group for debug rows, and an event log. Closed on phones it is a small pill at the bottom
+// left; open it is full width minus a gutter, above the mobile nav.
 
 export type Tone = "info" | "warn" | "error";
 export interface LogRow {
@@ -8,11 +9,23 @@ export interface LogRow {
   text: string;
   level: Tone;
 }
+export type Rows = Record<string, [key: string, label: string][]>;
+export interface PanelOptions {
+  title: string;
+  /** Sections shown open, in order. */
+  sections: Rows;
+  /** Sections inside one closed <details>, named by `name`. */
+  folded?: { name: string; sections: Rows };
+}
 export interface Panel {
   set(key: string, value: string, tone?: Tone): void;
+  /** Sets the switch badge in the header. */
+  setSwitch(text: string, tone?: Tone): void;
   log(row: LogRow): void;
   /** Counts one network request in the header, logged or not. */
   countRequest(): void;
+  /** Puts the panel back into the page after a swap replaced the body. */
+  attach(): void;
   readonly open: boolean;
 }
 
@@ -21,13 +34,16 @@ const CSS = `
 max-height:min(70vh,560px);display:flex;flex-direction:column;font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;
 color:#e8e8e8;background:#141414;border:1px solid #444;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 .dm button{all:unset;cursor:pointer;min-width:32px;min-height:28px;display:inline-grid;place-items:center}
-.dm-head{display:flex;align-items:center;gap:8px;padding:2px 4px 2px 10px;border-bottom:1px solid #333}
-.dm-title{font-weight:700;flex:1}
-.dm-badge{padding:0 6px;border-radius:9px;background:#333;font-variant-numeric:tabular-nums}
+.dm-head{display:flex;align-items:center;gap:6px;padding:2px 4px 2px 10px}
+.dm:not([data-closed]) .dm-head{border-bottom:1px solid #333}
+.dm-title{font-weight:700;flex:1;white-space:nowrap}
+.dm-badge{padding:0 6px;border-radius:9px;background:#333;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dm-badge[data-tone=warn]{background:#713f12;color:#fde68a}
 .dm-badge[data-tone=error]{background:#7f1d1d;color:#fecaca}
 .dm-body{overflow:auto;padding:6px 10px}
 .dm-sec{margin:0 0 6px}
-.dm-sec>h4{margin:0 0 2px;font:inherit;color:#8a8a8a;text-transform:lowercase}
+.dm-sec>h4,.dm-fold>summary{margin:0 0 2px;font:inherit;color:#8a8a8a;text-transform:lowercase}
+.dm-fold>summary{cursor:pointer;margin-bottom:4px}
 .dm-row{display:grid;grid-template-columns:9ch 1fr;gap:6px}
 .dm-row>span:first-child{color:#9a9a9a}
 .dm-row>span:last-child{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -38,38 +54,36 @@ color:#e8e8e8;background:#141414;border:1px solid #444;border-radius:6px;box-sha
 .dm-ev>b{font-weight:400;color:#93c5fd}
 .dm-ev>span{overflow-wrap:anywhere}
 .dm[data-closed] .dm-body{display:none}
-@media (max-width:767px){.dm{bottom:calc(84px + env(safe-area-inset-bottom));font-size:12px}}
+@media (max-width:767px){
+.dm{bottom:calc(84px + env(safe-area-inset-bottom));font-size:12px}
+.dm[data-closed]{right:auto;left:8px;width:auto}
+.dm[data-closed] .dm-title,.dm[data-closed] .dm-req{display:none}}
 `;
 
-export function createPanel(sections: Record<string, [key: string, label: string][]>): Panel {
-  const style = document.createElement("style");
-  style.textContent = CSS;
+export function createPanel({ title, sections, folded }: PanelOptions): Panel {
   const root = el("div", "dm");
   root.dataset.devMonitor = "";
+  // The style lives inside the root: a swap removes head elements the new page lacks.
+  const style = document.createElement("style");
+  style.textContent = CSS;
   const head = el("div", "dm-head");
+  const switchBadge = el("span", "dm-badge", "switch -");
+  const requests = el("span", "dm-badge dm-req");
   const errors = el("span", "dm-badge");
-  const requests = el("span", "dm-badge");
   const toggle = el("button");
   toggle.setAttribute("aria-label", "toggle dev monitor");
-  head.append(el("span", "dm-title", "dev monitor"), requests, errors, toggle);
+  head.append(el("span", "dm-title", title), switchBadge, requests, errors, toggle);
   const body = el("div", "dm-body");
   const values = new Map<string, HTMLElement>();
-  for (const [name, rows] of Object.entries(sections)) {
-    const sec = el("div", "dm-sec");
-    sec.append(el("h4", "", name));
-    for (const [key, label] of rows) {
-      const value = el("span", "", "-");
-      values.set(key, value);
-      const row = el("div", "dm-row");
-      row.append(el("span", "", label), value);
-      sec.append(row);
-    }
-    body.append(sec);
+  body.append(...renderSections(sections, values));
+  if (folded) {
+    const fold = el("details", "dm-fold");
+    fold.append(el("summary", "", folded.name), ...renderSections(folded.sections, values));
+    body.append(fold);
   }
   const log = el("div", "dm-log");
   body.append(log);
-  root.append(head, body);
-  document.head.append(style);
+  root.append(style, head, body);
   document.body.append(root);
 
   let errorCount = 0;
@@ -96,13 +110,20 @@ export function createPanel(sections: Record<string, [key: string, label: string
     },
     set(key, value, tone = "info") {
       const target = values.get(key);
-      if (!target || target.textContent === value) return;
+      if (!target || (target.textContent === value && target.dataset.tone === tone)) return;
       target.textContent = value;
       target.dataset.tone = tone;
+    },
+    setSwitch(text, tone = "info") {
+      switchBadge.textContent = text;
+      switchBadge.dataset.tone = tone;
     },
     countRequest() {
       requestCount++;
       counters();
+    },
+    attach() {
+      if (!root.isConnected) document.body.append(root);
     },
     log(row) {
       if (row.level === "error") errorCount++;
@@ -118,6 +139,22 @@ export function createPanel(sections: Record<string, [key: string, label: string
       while (log.childElementCount > 60) log.lastElementChild!.remove();
     },
   };
+}
+
+function renderSections(sections: Rows, values: Map<string, HTMLElement>): HTMLElement[] {
+  return Object.entries(sections).map(([name, rows]) => {
+    const sec = el("div", "dm-sec");
+    sec.dataset.section = name;
+    sec.append(el("h4", "", name));
+    for (const [key, label] of rows) {
+      const value = el("span", "", "-");
+      values.set(key, value);
+      const row = el("div", "dm-row");
+      row.append(el("span", "", label), value);
+      sec.append(row);
+    }
+    return sec;
+  });
 }
 
 function el(tag: string, cls = "", text = ""): HTMLElement {
