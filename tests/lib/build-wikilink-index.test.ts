@@ -47,7 +47,7 @@ Content here.`,
     expect(index.posts.has("hello-world")).toBe(true);
     const entry = index.posts.get("hello-world")!;
     expect(entry.kind).toBe("blog");
-    expect(entry.url).toBe("/blog/hello-world");
+    expect(entry.url).toBe("/blog/hello-world/");
     expect(entry.title).toBe("Hello World");
   });
 
@@ -107,9 +107,9 @@ describe("buildSiteWikilinkIndex", () => {
     put("Thoughts/idea.md", "---\ntitle: An Idea\npublish: true\n---\n");
     put("Portfolio/Projects/tool.md", "---\ntitle: Tool\n---\n");
     const index = buildSiteWikilinkIndex(vault);
-    expect(index.posts.get("post-a")?.url).toBe("/blog/post-a");
-    expect(index.thoughts.get("idea")?.url).toBe("/thoughts#idea");
-    expect(index.projects.get("tool")?.url).toBe("/projects/tool");
+    expect(index.posts.get("post-a")?.url).toBe("/blog/post-a/");
+    expect(index.thoughts.get("idea")?.url).toBe("/thoughts/#idea");
+    expect(index.projects.get("tool")?.url).toBe("/projects/tool/");
   });
 
   it("leaves unpublished thoughts and draft projects out of the index", () => {

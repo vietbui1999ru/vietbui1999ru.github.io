@@ -38,40 +38,40 @@ describe("awkward file names share one route id", () => {
     const index = buildWikilinkIndex(path.join(tmp, "Blogs"));
     const id = noteId(`${LINUX}.md`);
     expect(id).toBe("i-accidentally-deleted-my-linux-boot");
-    expect(index.posts.get(id)?.url).toBe(`/blog/${id}`);
-    expect(index.posts.get(noteId(`${QA}.md`))?.url).toBe("/blog/q-a-notes");
+    expect(index.posts.get(id)?.url).toBe(`/blog/${id}/`);
+    expect(index.posts.get(noteId(`${QA}.md`))?.url).toBe("/blog/q-a-notes/");
   });
 
   it("a wikilink to a note with spaces and capitals resolves to its route", () => {
     const index = buildWikilinkIndex(path.join(tmp, "Blogs"));
-    expect(resolve(index, LINUX)?.url).toBe("/blog/i-accidentally-deleted-my-linux-boot");
+    expect(resolve(index, LINUX)?.url).toBe("/blog/i-accidentally-deleted-my-linux-boot/");
   });
 
   it("a wikilink containing & resolves to its route", () => {
     const index = buildWikilinkIndex(path.join(tmp, "Blogs"));
-    expect(resolve(index, QA)?.url).toBe("/blog/q-a-notes");
+    expect(resolve(index, QA)?.url).toBe("/blog/q-a-notes/");
   });
 
   it("backlinks are found for the awkward-named page", () => {
     const index = buildWikilinkIndex(path.join(tmp, "Blogs"));
     const sources = [
       {
-        url: `/blog/${noteId(`${LINUX}.md`)}`,
+        url: `/blog/${noteId(`${LINUX}.md`)}/`,
         title: LINUX,
         body: `Read [[${QA}]] first.`,
       },
       {
-        url: `/blog/${noteId(`${QA}.md`)}`,
+        url: `/blog/${noteId(`${QA}.md`)}/`,
         title: QA,
         body: `Back to [[${LINUX}]].`,
       },
     ];
     const backlinks = buildBacklinks(sources, index);
-    expect(backlinks.get("/blog/q-a-notes")).toEqual([
-      { url: "/blog/i-accidentally-deleted-my-linux-boot", title: LINUX },
+    expect(backlinks.get("/blog/q-a-notes/")).toEqual([
+      { url: "/blog/i-accidentally-deleted-my-linux-boot/", title: LINUX },
     ]);
-    expect(backlinks.get("/blog/i-accidentally-deleted-my-linux-boot")).toEqual([
-      { url: "/blog/q-a-notes", title: QA },
+    expect(backlinks.get("/blog/i-accidentally-deleted-my-linux-boot/")).toEqual([
+      { url: "/blog/q-a-notes/", title: QA },
     ]);
   });
 
@@ -84,7 +84,7 @@ describe("awkward file names share one route id", () => {
         "---\npublish: true\n---\n\nIdea.\n",
       );
       const index = buildSiteWikilinkIndex(vault);
-      expect(resolve(index, "Deep Thought")?.url).toBe("/thoughts#deep-thought");
+      expect(resolve(index, "Deep Thought")?.url).toBe("/thoughts/#deep-thought");
     } finally {
       fs.rmSync(vault, { recursive: true, force: true });
     }

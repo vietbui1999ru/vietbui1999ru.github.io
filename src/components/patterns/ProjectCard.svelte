@@ -89,7 +89,7 @@ function linkLabel(icon: string): string {
 
   <div class="pointer-events-none relative z-10 flex min-h-0 flex-1 flex-col {DENSITY_CLASSES[density]}">
     <h3 class="font-serif text-step-1 font-semibold text-ink">
-      <a href="/projects/{project.slug}" class="u-draw relative z-10 text-ink no-underline pointer-events-auto">{project.title}</a>
+      <a href="/projects/{project.slug}/" class="u-draw relative z-10 text-ink no-underline pointer-events-auto">{project.title}</a>
     </h3>
 
     {#if showSummary}

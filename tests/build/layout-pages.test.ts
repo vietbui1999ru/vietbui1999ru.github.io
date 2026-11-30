@@ -78,8 +78,8 @@ describe("layout presets on post pages (built)", () => {
   });
 
   it("a wikilink to an awkward-named post links to its built route", () => {
-    expect(linuxHtml).toContain('href="/blog/q-a-notes"');
-    expect(qaHtml).toContain('href="/blog/i-accidentally-deleted-my-linux-boot"');
+    expect(linuxHtml).toContain('href="/blog/q-a-notes/"');
+    expect(qaHtml).toContain('href="/blog/i-accidentally-deleted-my-linux-boot/"');
   });
 
   it("backlinks show on the page that is linked to", () => {

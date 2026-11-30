@@ -57,13 +57,13 @@ export function buildSiteWikilinkIndex(vaultRoot: string): WikilinkIndex {
     index.thoughts,
     path.join(vaultRoot, "Thoughts"),
     (fm) => fm.publish === true,
-    (slug, title, extra) => ({ kind: "thought", url: `/thoughts#${slug}`, title, ...extra }),
+    (slug, title, extra) => ({ kind: "thought", url: `/thoughts/#${slug}`, title, ...extra }),
   );
   addFolder(
     index.projects,
     path.join(vaultRoot, "Portfolio", "Projects"),
     (fm) => fm.draft !== true,
-    (slug, title, extra) => ({ kind: "project", url: `/projects/${slug}`, title, ...extra }),
+    (slug, title, extra) => ({ kind: "project", url: `/projects/${slug}/`, title, ...extra }),
   );
   // Library/<type>/<slug>.md; production pages hide drafts, so the index does too.
   index.library = new Map();
@@ -73,7 +73,7 @@ export function buildSiteWikilinkIndex(vaultRoot: string): WikilinkIndex {
       path.join(vaultRoot, "Library", type),
       (fm) => fm.publish === true && fm.draft !== true,
       // A library cover is a vault file name, not a URL, so the hover card omits it.
-      (slug, title, { preview }) => ({ kind: "library", url: `/library/${type}/${slug}`, title, preview }),
+      (slug, title, { preview }) => ({ kind: "library", url: `/library/${type}/${slug}/`, title, preview }),
     );
   }
   return index;
@@ -121,7 +121,7 @@ export function buildWikilinkIndex(blogDir: string): WikilinkIndex {
     const title = typeof fm.title === "string" && fm.title ? fm.title : slug;
     index.posts.set(slug, {
       kind: "blog",
-      url: `/blog/${slug}`,
+      url: `/blog/${slug}/`,
       title,
       preview: previewOf(content),
       cover: stringField(fm.cover),

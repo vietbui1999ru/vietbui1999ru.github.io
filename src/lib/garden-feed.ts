@@ -24,7 +24,7 @@ function libraryFeedItems(items: LibraryLike[]): FeedItem[] {
     const date = item.data.finished ?? item.data.started;
     const written = (item.body ?? "").trim() !== "";
     if (!item.data.publish || item.data.draft || !date || !written) return [];
-    return [{ kind: "library" as const, title: item.data.title, date, href: `/library/${item.id}` }];
+    return [{ kind: "library" as const, title: item.data.title, date, href: `/library/${item.id}/` }];
   });
 }
 
@@ -41,12 +41,12 @@ export function buildFeed(
       kind: "blog",
       title: b.data.title,
       date: b.data.date,
-      href: `/blog/${toSlug(b.id)}`,
+      href: `/blog/${toSlug(b.id)}/`,
     }));
   const notes: FeedItem[] = publishedNewestFirst(thoughts).map((t) => ({
     kind: "thought",
     date: t.data.date,
-    href: `/thoughts#${toSlug(t.id)}`,
+    href: `/thoughts/#${toSlug(t.id)}`,
   }));
   return [...posts, ...notes, ...libraryFeedItems(library)]
     .toSorted((a, b) => b.date.valueOf() - a.date.valueOf())

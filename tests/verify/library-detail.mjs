@@ -22,7 +22,7 @@ if (active) {
   check(active.includes("PLACEHOLDER author · 2001 · 8/10"), "active: meta line missing");
   check(active.includes("data-library-progress"), "active: progress bar missing");
   check(/<img[^>]+src="\/_astro\/[^"]+\.webp"[^>]*data-library-cover/.test(active), "active: resized cover missing");
-  check(active.includes('href="/library/book/placeholder-book-done"'), "active: backlink from the done book missing");
+  check(active.includes('href="/library/book/placeholder-book-done/"'), "active: backlink from the done book missing");
 }
 
 const done = page("book/placeholder-book-done");
