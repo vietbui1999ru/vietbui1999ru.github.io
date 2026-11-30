@@ -1,3 +1,7 @@
 [tools]
 node = "22"
 pnpm = "10.34.9"
+
+[env]
+# Playwright has no build for Ubuntu 26.04; use the 24.04 browser builds.
+PLAYWRIGHT_HOST_PLATFORM_OVERRIDE = "ubuntu24.04-x64"
