@@ -98,8 +98,8 @@ describe("currently block", () => {
       { dev: false },
     );
     expect(items.map((i) => [i.href, i.statusLabel])).toEqual([
-      ["/library/game/b", "playing"],
-      ["/library/book/a", "reading"],
+      ["/library/game/b/", "playing"],
+      ["/library/book/a/", "reading"],
     ]);
     expect(items[0].progress).toBe(30);
   });

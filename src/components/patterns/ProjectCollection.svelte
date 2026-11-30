@@ -105,7 +105,7 @@ function moveButton(
     <div class="divide-y divide-journal-3 border-y border-journal-3">
       {#each visible as project (project.slug)}
         <div class="flex flex-wrap items-center justify-between gap-3 py-3 {experiment.view === "compact" ? "text-sm" : ""}">
-          <div class="min-w-0 flex-1"><h3 class="font-serif font-semibold text-ink"><a href="/projects/{project.slug}" class="u-draw text-ink no-underline">{project.title}</a></h3>{#if experiment.showSummary && experiment.view === "rows"}<p class="mt-1 text-sm leading-relaxed text-journal-1">{project.summary}</p>{/if}</div>
+          <div class="min-w-0 flex-1"><h3 class="font-serif font-semibold text-ink"><a href="/projects/{project.slug}/" class="u-draw text-ink no-underline">{project.title}</a></h3>{#if experiment.showSummary && experiment.view === "rows"}<p class="mt-1 text-sm leading-relaxed text-journal-1">{project.summary}</p>{/if}</div>
           <div class="flex shrink-0 items-center gap-3 font-mono text-xs uppercase text-journal-1">{#if experiment.showStatus}<span>{project.status}</span>{/if}<span>{date(project)}</span><button type="button" aria-label={moveButton(project, "up")} onclick={() => onMove(idFor(project), "up")} class="border border-ink px-1.5 text-ink">↑</button><button type="button" aria-label={moveButton(project, "down")} onclick={() => onMove(idFor(project), "down")} class="border border-ink px-1.5 text-ink">↓</button></div>
         </div>
       {/each}

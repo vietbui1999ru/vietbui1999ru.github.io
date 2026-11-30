@@ -44,8 +44,8 @@ describe("buildFeed", () => {
 
   it("links posts to their blog page and thoughts to the thoughts page", () => {
     const feed = buildFeed([blog("My Post", "2026-03-01")], [thought("A Thought", "2026-02-01")]);
-    expect(feed[0].href).toBe("/blog/my-post");
-    expect(feed[1].href).toBe("/thoughts#a-thought");
+    expect(feed[0].href).toBe("/blog/my-post/");
+    expect(feed[1].href).toBe("/thoughts/#a-thought");
   });
 });
 
@@ -62,8 +62,8 @@ describe("buildFeed with library items", () => {
       item("game/active", "Notes so far.", { started: new Date("2026-03-01") }),
     ]);
     expect(feed.map((f) => [f.kind, f.href, f.date.toISOString().slice(0, 10)])).toEqual([
-      ["library", "/library/game/active", "2026-03-01"],
-      ["library", "/library/book/done", "2026-02-01"],
+      ["library", "/library/game/active/", "2026-03-01"],
+      ["library", "/library/book/done/", "2026-02-01"],
     ]);
   });
 

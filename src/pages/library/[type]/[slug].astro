@@ -34,7 +34,7 @@ const { data } = entry;
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 // The reading rail sits below the cover when the sidebar TOC would show.
 const rail = tocVisible(tocEntries(headings));
-const url = `/library/${entry.id}`;
+const url = `/library/${entry.id}/`;
 const cover = await thumbnailFor(data.cover, 720);
 const meta = metaLine(data);
 
@@ -44,8 +44,8 @@ const items = await getCollection("library", (item) => item.data.publish && !ite
 const backlinks =
   buildBacklinks(
     [
-      ...posts.map((post) => ({ url: `/blog/${toSlug(post.id)}`, title: post.data.title, body: post.body ?? "" })),
-      ...items.map((item) => ({ url: `/library/${item.id}`, title: item.data.title, body: item.body ?? "" })),
+      ...posts.map((post) => ({ url: `/blog/${toSlug(post.id)}/`, title: post.data.title, body: post.body ?? "" })),
+      ...items.map((item) => ({ url: `/library/${item.id}/`, title: item.data.title, body: item.body ?? "" })),
     ],
     buildSiteWikilinkIndex(vaultPaths(process.cwd()).root),
   ).get(url) ?? [];
@@ -57,7 +57,7 @@ const presetHasBacklinks = presetBlocks.some((block) => block.block === "backlin
 
 <BaseLayout enableInkAmbient={true} katex={remarkPluginFrontmatter.math === "katex"}>
   <article class="page-container py-section" data-ink-obstacle="content" data-library-detail={data.type}>
-    <PageHeader title={data.title} back={{ href: `/library/${data.type}`, label: data.type }}>
+    <PageHeader title={data.title} back={{ href: `/library/${data.type}/`, label: data.type }}>
       <Fragment slot="meta">
         {meta && <span data-library-meta>{meta}</span>}
       </Fragment>

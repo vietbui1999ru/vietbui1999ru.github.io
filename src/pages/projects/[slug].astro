@@ -40,7 +40,7 @@ const formattedDate = entry.data.date.toLocaleDateString("en-US", {
         title={entry.data.title}
         kicker={`${entry.data.status} · ${formattedDate}`}
         description={entry.data.summary}
-        back={{ href: "/projects", label: "projects" }}
+        back={{ href: "/projects/", label: "projects" }}
       >
         {entry.data.badges && entry.data.badges.length > 0 && (
           <div class="flex flex-wrap gap-2">

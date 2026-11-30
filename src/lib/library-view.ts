@@ -32,7 +32,7 @@ export function metaLine(data: LibraryEntry): string {
 export function toCardData(id: string, data: LibraryEntry, thumb?: Thumbnail): LibraryCardData {
   const date = data.finished ?? data.started;
   return {
-    href: `/library/${id}`,
+    href: `/library/${id}/`,
     title: data.title,
     type: data.type,
     status: data.status,
@@ -73,7 +73,7 @@ export function currentlyItems(
     .toSorted((a, b) => (b.data.started?.valueOf() ?? 0) - (a.data.started?.valueOf() ?? 0))
     .map(({ id, data }) => ({
       title: data.title,
-      href: `/library/${id}`,
+      href: `/library/${id}/`,
       type: data.type,
       statusLabel: statusLabel(data.type, data.status),
       progress: data.progress,

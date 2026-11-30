@@ -51,12 +51,12 @@ const publishedPosts = await getCollection("blog", (post) => post.data.publish);
 const backlinks =
   buildBacklinks(
     publishedPosts.map((post) => ({
-      url: `/blog/${toSlug(post.id)}`,
+      url: `/blog/${toSlug(post.id)}/`,
       title: post.data.title,
       body: post.body ?? "",
     })),
     buildSiteWikilinkIndex(vaultPaths(process.cwd()).root),
-  ).get(`/blog/${entrySlug}`) ?? [];
+  ).get(`/blog/${entrySlug}/`) ?? [];
 
 // The note's layout preset (its `layout:` or the type default) lists the blocks.
 // Unknown layouts throw here, so the build fails. The TOC is hydrated in the sidebar
@@ -83,7 +83,7 @@ const updatedDate = entry.data.updated?.toLocaleDateString("en-US", {
 
 <BaseLayout enableInkAmbient={true} katex={katex}>
   <div class="mx-auto w-full max-w-7xl px-gutter py-section">
-    <InkLink href="/blog" arrow="back" tone="muted" class="mb-10 inline-block">blog</InkLink>
+    <InkLink href="/blog/" arrow="back" tone="muted" class="mb-10 inline-block">blog</InkLink>
 
     <!--
       Variant storage lives outside #blog-content. Each variant is a <template>, so its

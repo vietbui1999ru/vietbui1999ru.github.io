@@ -39,7 +39,7 @@ const sorted = $derived(sortProjects(projects, sortKey));
 
   {#if !standalone}
     <div class="mt-8 flex justify-end">
-      <InkLink href="/projects" arrow="forward">all projects</InkLink>
+      <InkLink href="/projects/" arrow="forward">all projects</InkLink>
     </div>
   {/if}
 

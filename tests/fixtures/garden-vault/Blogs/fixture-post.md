@@ -7,6 +7,8 @@ publish: true
 
 FIXTURE-BLOG-BODY
 
+A raw markdown link: [thoughts](/thoughts).
+
 ## FIXTURE-BLOG-HEADING-ONE
 
 FIXTURE-BLOG-SECTION-ONE
