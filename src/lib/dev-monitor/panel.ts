@@ -1,6 +1,7 @@
 // Panel UI for the dev monitor: a header with badges, labelled rows per section, a folded
 // group for debug rows, and an event log. Closed on phones it is a small pill at the bottom
-// left; open it is full width minus a gutter, above the mobile nav.
+// left; open it is full width minus a gutter, above the mobile nav. The header wraps on
+// narrow screens, so the toggle always stays inside the panel.
 
 export type Tone = "info" | "warn" | "error";
 export interface LogRow {
@@ -34,9 +35,11 @@ const CSS = `
 max-height:min(70vh,560px);display:flex;flex-direction:column;font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;
 color:#e8e8e8;background:#141414;border:1px solid #444;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 .dm button{all:unset;cursor:pointer;min-width:32px;min-height:28px;display:inline-grid;place-items:center}
-.dm-head{display:flex;align-items:center;gap:6px;padding:2px 4px 2px 10px}
+.dm-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 4px 2px 10px}
+.dm-head>*{flex-shrink:0}
+.dm-head>button{margin-left:auto}
 .dm:not([data-closed]) .dm-head{border-bottom:1px solid #333}
-.dm-title{font-weight:700;flex:1;white-space:nowrap}
+.dm-title{font-weight:700;flex:1 0 auto;white-space:nowrap}
 .dm-badge{padding:0 6px;border-radius:9px;background:#333;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dm-badge[data-tone=warn]{background:#713f12;color:#fde68a}
 .dm-badge[data-tone=error]{background:#7f1d1d;color:#fecaca}
@@ -56,6 +59,7 @@ color:#e8e8e8;background:#141414;border:1px solid #444;border-radius:6px;box-sha
 .dm[data-closed] .dm-body{display:none}
 @media (max-width:767px){
 .dm{bottom:calc(84px + env(safe-area-inset-bottom));font-size:12px}
+.dm-head>button{min-width:44px;min-height:44px;font-size:18px}
 .dm[data-closed]{right:auto;left:8px;width:auto}
 .dm[data-closed] .dm-title,.dm[data-closed] .dm-req{display:none}}
 `;
