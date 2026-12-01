@@ -12,11 +12,13 @@ export const WHEEL = {
   /** Movement before the lift that cancels the hold, in px. */
   cancelMovePx: 8,
   /** Ring radius, in px. */
-  radiusPx: 150,
+  radiusPx: 600,
   /** View angle from above, in degrees: 0 is eye level. */
   tiltDeg: 18,
   /** Angle between links on the arc, in degrees. */
-  stepDeg: 36,
+  stepDeg: 7,
+  /** Links shown on each side of the front; they fade out from visible - 0.5 to visible + 0.5 steps. */
+  visible: 2,
   /** Snap spring stiffness, in 1/s^2. */
   stiffness: 220,
   /** Snap spring damping ratio; 1 means no overshoot. */
@@ -45,7 +47,6 @@ export interface WheelBody {
 
 const DEG = Math.PI / 180;
 const SUB_STEP = 1 / 120;
-const FADE_FROM = Math.cos(80 * DEG);
 
 export function holdCharge(elapsedMs: number, p: WheelParams = WHEEL): number {
   return Math.min(1, elapsedMs / p.holdMs);
@@ -67,7 +68,8 @@ export function itemPose(i: number, angle: number, count: number, p: WheelParams
   const a = ((((raw + span / 2) % span) + span) % span) - span / 2;
   const cos = Math.cos(a * DEG);
   // Past 90 degrees a link faces away (a mirrored label), so it is hidden.
-  const opacity = Math.abs(a) >= 90 ? 0 : Math.min(1, Math.max(0, cos / FADE_FROM));
+  const fade = p.visible + 0.5 - Math.abs(a) / p.stepDeg;
+  const opacity = Math.abs(a) >= 90 ? 0 : Math.min(1, Math.max(0, fade));
   const scale = 0.7 + 0.3 * Math.max(0, cos);
   return { a, opacity, scale };
 }

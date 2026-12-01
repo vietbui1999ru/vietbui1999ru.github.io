@@ -19,8 +19,6 @@ export interface WheelView {
   charge: number;
   angle: number;
   front: number;
-  wheelX: number;
-  wheelY: number;
   fps: number;
 }
 export interface WheelGestureOptions {
@@ -38,8 +36,6 @@ const IDLE: WheelView = {
   charge: 0,
   angle: 0,
   front: 0,
-  wheelX: 0,
-  wheelY: 0,
   fps: 0,
 };
 
@@ -48,6 +44,8 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
   let p = o.params();
   let held = -1;
   let start = { x: 0, y: 0, t: 0 };
+  let lastPos = { x: 0, y: 0 };
+  let pointer = -1;
   let liftAt = { x: 0, y: 0, t: 0, angle: 0 };
   let samples: { x: number; t: number }[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -77,6 +75,7 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
     const fps = lifted && seconds > 0 ? Math.round(frames / seconds) : view.fps;
     emit({ ...IDLE, front: view.front, fps });
     held = -1;
+    pointer = -1;
   };
 
   // One frame loop: the charge while pending, the frame count while lifted, the spin after.
@@ -101,14 +100,8 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
   };
 
   const lift = (pointerId: number) => {
-    const link = pill.querySelectorAll<HTMLElement>("a")[held];
-    const linkBox = link.getBoundingClientRect();
-    const pillBox = pill.getBoundingClientRect();
-    const stage = pill.closest<HTMLElement>("[data-wheel-stage]") ?? pill;
-    const stageBox = stage.getBoundingClientRect();
-    const centre = linkBox.left + linkBox.width / 2 - stageBox.left;
     pill.setPointerCapture?.(pointerId);
-    liftAt = { x: start.x, y: start.y, t: Date.now(), angle: held * p.stepDeg };
+    liftAt = { ...lastPos, t: Date.now(), angle: held * p.stepDeg };
     frames = 0;
     samples = [];
     emit({
@@ -116,13 +109,13 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
       charge: 1,
       angle: liftAt.angle,
       front: held,
-      wheelX: Math.min(Math.max(centre, 0), stageBox.width),
-      wheelY: pillBox.top + pillBox.height / 2 - stageBox.top - p.liftPx,
     });
   };
 
   const down = (e: PointerEvent) => {
     if (view.state === "settling") return; // Ignored, and the guard stays armed.
+    // One pointer at a time; an undefined isPrimary (synthetic events) counts as primary.
+    if (view.state !== "idle" || e.isPrimary === false) return;
     guard = false;
     const link = (e.target as Element).closest?.("a");
     if (!link || !pill.contains(link)) return;
@@ -130,13 +123,17 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
     p = o.params();
     held = [...pill.querySelectorAll("a")].indexOf(link);
     start = { x: e.clientX, y: e.clientY, t: Date.now() };
+    lastPos = { x: e.clientX, y: e.clientY };
+    pointer = e.pointerId;
     emit({ state: "pending", charge: 0 });
     timer = setTimeout(() => lift(e.pointerId), p.holdMs);
     frame = requestAnimationFrame(loop);
   };
 
   const move = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
     if (view.state === "pending") {
+      lastPos = { x: e.clientX, y: e.clientY };
       const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
       if (holdState(Date.now() - start.t, moved, p) === "cancelled") finish();
     } else if (view.state === "lifted") {
@@ -150,19 +147,23 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
   };
 
   const up = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
     if (view.state === "pending") return finish(); // A normal tap; its click goes through.
     if (view.state !== "lifted") return;
     guard = true;
     if (releaseAction(e.clientY - liftAt.y, p) === "cancel") return finish();
+    const now = Date.now();
+    samples = samples.filter((s) => now - s.t <= FLICK_WINDOW);
     const first = samples[0];
-    const span = first ? (Date.now() - first.t) / 1000 : 0;
+    const span = first ? (now - first.t) / 1000 : 0;
     const vx = first && span > 0 ? (e.clientX - first.x) / span : 0;
     body = { angle: view.angle, vel: -pxToDeg(vx, p), snapping: false };
     last = Date.now();
     emit({ state: "settling" });
   };
 
-  const cancel = () => {
+  const cancel = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
     if (view.state === "pending" || view.state === "lifted") finish();
   };
   const click = (e: Event) => {
@@ -181,7 +182,7 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
     ["pointerdown", down as EventListener],
     ["pointermove", move as EventListener],
     ["pointerup", up as EventListener],
-    ["pointercancel", cancel],
+    ["pointercancel", cancel as EventListener],
     ["click", click, { capture: true }],
     ["contextmenu", prevent],
     ["dragstart", prevent],

@@ -10,9 +10,10 @@ const KEY = "nav-wheel-lab";
 const RANGES: [keyof WheelParams, number, number, number][] = [
   ["holdMs", 150, 2000, 50],
   ["cancelMovePx", 2, 24, 1],
-  ["radiusPx", 80, 260, 5],
+  ["radiusPx", 80, 1200, 10],
   ["tiltDeg", 0, 40, 1],
-  ["stepDeg", 26, 52, 1],
+  ["stepDeg", 3, 52, 0.5],
+  ["visible", 1, 3, 0.5],
   ["stiffness", 40, 600, 10],
   ["damping", 0.2, 1, 0.05],
   ["friction", 0.5, 12, 0.5],
@@ -39,7 +40,7 @@ function save(values: WheelParams) {
 }
 
 let params = $state<WheelParams>(load());
-let view = $state<WheelView>({ state: "idle", charge: 0, angle: 0, front: 0, wheelX: 0, wheelY: 0, fps: 0 });
+let view = $state<WheelView>({ state: "idle", charge: 0, angle: 0, front: 0, fps: 0 });
 let haptics = $state(true);
 let navigate = $state(false);
 let opened = $state("");
@@ -67,6 +68,10 @@ const gesture: Attachment<HTMLElement> = (pill) =>
     onView: (next) => (view = next),
     onOpen: (index) => {
       const link = NAV_LINKS[index];
+      // The pill lands on the opened link: centre it in the row before the links fade back in.
+      const row = pill.querySelector<HTMLElement>("[data-wheel-row]")!;
+      const a = row.querySelectorAll("a")[index];
+      row.scrollLeft = a.offsetLeft + a.offsetWidth / 2 - row.clientWidth / 2;
       if (navigate) location.assign(link.href);
       else opened = `would open: ${link.label}`;
     },
@@ -82,7 +87,13 @@ const shown = $derived(view.state === "lifted" || view.state === "settling");
 
   <div data-wheel-stage class="stage relative mx-auto h-[300px] max-w-[375px]">
     <div class="backdrop" class:on={shown}></div>
-    <div class="pill-wrap" data-state={view.state} style:--lift="{params.liftPx}px" style:--scale={params.liftScale}>
+    <div
+      class="pill-wrap"
+      data-state={view.state}
+      style:--lift="{params.liftPx}px"
+      style:--scale={params.liftScale}
+      style:--tilt="{params.tiltDeg}deg"
+    >
       <div class="shadow"></div>
       <div
         data-wheel-pill
@@ -90,7 +101,10 @@ const shown = $derived(view.state === "lifted" || view.state === "settling");
         class="pill flex select-none overflow-hidden rounded-full border-[1.5px] border-ink bg-paper"
         {@attach gesture}
       >
-        <div class="links flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          data-wheel-row
+          class="links relative flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {#each NAV_LINKS as link, i (link.href)}
             <a
               href={link.href}
@@ -102,33 +116,26 @@ const shown = $derived(view.state === "lifted" || view.state === "settling");
             </a>
           {/each}
         </div>
-        <div class="flex shrink-0 border-l border-journal-3" aria-hidden="true">
-          <span class="h-[48px] w-[44px]"></span><span class="h-[48px] w-[44px]"></span>
+        <div class="toggles flex shrink-0 border-l border-journal-3 text-journal-1" aria-hidden="true">
+          <span class="grid h-[48px] w-[44px] place-items-center">◐</span>
+          <span class="grid h-[48px] w-[44px] place-items-center">⌕</span>
         </div>
         <svg class="charge" aria-hidden="true">
           <rect x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="24" pathLength="1" style:stroke-dashoffset={1 - view.charge} />
         </svg>
-      </div>
-    </div>
-
-    <div
-      data-wheel-layer
-      aria-hidden="true"
-      class="layer"
-      class:on={shown}
-      style:--wheel-x="{view.wheelX}px"
-      style:--wheel-y="{view.wheelY}px"
-    >
-      <div class="ring" style:transform="rotateX({-params.tiltDeg}deg) translateZ({-params.radiusPx}px)">
-        {#each NAV_LINKS as link, i (link.href)}
-          {@const pose = itemPose(i, view.angle, NAV_LINKS.length, params)}
-          <span
-            class="item font-mono uppercase"
-            class:front={i === view.front}
-            style:opacity={pose.opacity}
-            style:transform="rotateY({pose.a}deg) translateZ({params.radiusPx}px) scale({pose.scale})"
-          >{link.label}</span>
-        {/each}
+        <div data-wheel-layer aria-hidden="true" class="layer" class:on={shown}>
+          <div class="ring" style:transform="translateZ({-params.radiusPx}px)">
+            {#each NAV_LINKS as link, i (link.href)}
+              {@const pose = itemPose(i, view.angle, NAV_LINKS.length, params)}
+              <span
+                class="item font-mono uppercase"
+                class:front={i === view.front}
+                style:opacity={pose.opacity}
+                style:transform="rotateY({pose.a}deg) translateZ({params.radiusPx}px) scale({pose.scale})"
+              >{link.label}</span>
+            {/each}
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -173,18 +180,21 @@ const shown = $derived(view.state === "lifted" || view.state === "settling");
   .backdrop.on {
     opacity: 0.6;
   }
+  /* Every state uses the same function list, so the transition interpolates each function. */
   .pill-wrap {
     position: absolute;
     inset-inline: 12px;
     bottom: 40px;
+    transform: perspective(800px) rotateX(0deg) translateY(0) scale(1);
     transition: transform 260ms var(--ease);
   }
   .pill-wrap[data-state="pending"] {
-    transform: translateY(1px);
+    transform: perspective(800px) rotateX(0deg) translateY(1px) scale(1);
   }
+  /* The lifted pill tilts with the ring: a positive tilt moves its top edge away. */
   .pill-wrap[data-state="lifted"],
   .pill-wrap[data-state="settling"] {
-    transform: translateY(calc(-1 * var(--lift))) scale(var(--scale));
+    transform: perspective(800px) rotateX(var(--tilt)) translateY(calc(-1 * var(--lift))) scale(var(--scale));
   }
   .shadow {
     position: absolute;
@@ -203,11 +213,12 @@ const shown = $derived(view.state === "lifted" || view.state === "settling");
     touch-action: pan-x;
     -webkit-touch-callout: none;
   }
-  .links {
+  .links,
+  .toggles {
     transition: opacity 160ms ease;
   }
-  .pill[data-state="lifted"] .links,
-  .pill[data-state="settling"] .links {
+  .pill[data-state="lifted"] :is(.links, .toggles),
+  .pill[data-state="settling"] :is(.links, .toggles) {
     opacity: 0;
   }
   .charge {
@@ -226,8 +237,8 @@ const shown = $derived(view.state === "lifted" || view.state === "settling");
   }
   .layer {
     position: absolute;
-    left: var(--wheel-x);
-    top: var(--wheel-y);
+    left: 50%;
+    top: 50%;
     width: 0;
     height: 0;
     perspective: 600px;
@@ -250,9 +261,7 @@ const shown = $derived(view.state === "lifted" || view.state === "settling");
     height: 48px;
     display: grid;
     place-items: center;
-    border: 1.5px solid var(--ink);
     border-radius: 9999px;
-    background: var(--paper);
     color: var(--ink);
     font-size: 11px;
     backface-visibility: hidden;

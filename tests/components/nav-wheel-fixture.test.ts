@@ -9,12 +9,6 @@ import { WHEEL } from "@/lib/nav-wheel";
 // Fake timers also fake requestAnimationFrame (a frame every 16 ms).
 let reduced: boolean;
 const store = new Map<string, string>();
-const RECTS: Record<string, Partial<DOMRect>> = {
-  stage: { left: 10, top: 0, width: 375, height: 300, right: 385, bottom: 300 },
-  pill: { left: 22, top: 200, width: 351, height: 51, right: 373, bottom: 251 },
-  blog: { left: 86, top: 201, width: 64, height: 48, right: 150, bottom: 249 },
-};
-
 beforeEach(() => {
   vi.useFakeTimers();
   reduced = false;
@@ -25,29 +19,6 @@ beforeEach(() => {
     setItem: (k: string, v: string) => store.set(k, v),
     removeItem: (k: string) => store.delete(k),
   });
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-    function (this: HTMLElement) {
-      const key =
-        this.dataset.wheelStage !== undefined
-          ? "stage"
-          : this.dataset.wheelPill !== undefined
-            ? "pill"
-            : this.getAttribute("href") === "/blog/"
-              ? "blog"
-              : "";
-      return {
-        left: 0,
-        top: 0,
-        width: 0,
-        height: 0,
-        right: 0,
-        bottom: 0,
-        x: 0,
-        y: 0,
-        ...RECTS[key],
-      } as DOMRect;
-    },
-  );
 });
 
 afterEach(() => {
@@ -97,13 +68,11 @@ describe("gesture", () => {
     expect(state()).toBe("idle");
   });
 
-  it("opens the held link on a release with no drag, centred on that link", () => {
-    const { container, blog, readout, advance } = mount();
+  it("opens the held link on a release with no drag, from a layer inside the pill", () => {
+    const { container, pill, blog, readout, advance } = mount();
     pointer(blog, "pointerdown", 118, 225);
     advance(WHEEL.holdMs);
-    const layer = container.querySelector<HTMLElement>("[data-wheel-layer]")!;
-    // Blog link centre (118) minus the stage left edge (10); the pill centre would give 187.5.
-    expect(layer.style.getPropertyValue("--wheel-x")).toBe("108px");
+    expect(pill.contains(container.querySelector("[data-wheel-layer]"))).toBe(true);
     pointer(blog, "pointerup", 118, 225);
     advance(1000);
     expect(readout()).toBe("would open: blog");
@@ -205,5 +174,72 @@ describe("sliders", () => {
     });
     const { container } = mount();
     expect(slider(container, "holdMs").value).toBe(String(WHEEL.holdMs));
+  });
+});
+
+describe("landing", () => {
+  // jsdom has no layout: each link is 64px wide at 64 * i, and the row shows 263px.
+  function layout(blog: HTMLAnchorElement, scrollLeft: number) {
+    const row = blog.parentElement!;
+    row.querySelectorAll("a").forEach((a, i) => {
+      Object.defineProperty(a, "offsetLeft", { configurable: true, value: 64 * i });
+      Object.defineProperty(a, "offsetWidth", { configurable: true, value: 64 });
+    });
+    Object.defineProperty(row, "clientWidth", { configurable: true, value: 263 });
+    row.scrollLeft = scrollLeft;
+    return row;
+  }
+  function press(target: Element, type: string, x: number, y: number, id: number, primary = true) {
+    const event = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true });
+    Object.defineProperty(event, "pointerType", { value: "touch" });
+    Object.defineProperty(event, "pointerId", { value: id });
+    Object.defineProperty(event, "isPrimary", { value: primary });
+    target.dispatchEvent(event);
+  }
+  const dragPx = (3 * WHEEL.radiusPx * WHEEL.stepDeg * Math.PI) / 180;
+
+  it("opens the link three steps on and centres it in the row", () => {
+    const { blog, readout, advance } = mount();
+    const row = layout(blog, 0);
+    pointer(blog, "pointerdown", 118, 225);
+    advance(WHEEL.holdMs);
+    // A fast swing back just before the pause: stale samples would make it a flick.
+    pointer(blog, "pointermove", 118 - dragPx - 400, 225);
+    advance(16);
+    pointer(blog, "pointermove", 118 - dragPx, 225);
+    advance(200);
+    pointer(blog, "pointerup", 118 - dragPx, 225);
+    advance(2000);
+    expect(readout()).toBe("would open: projects");
+    // projects is link 4: 64 * 4 + 64 / 2 - 263 / 2.
+    expect(row.scrollLeft).toBeCloseTo(64 * 4 + 32 - 263 / 2);
+  });
+
+  it("leaves the row where it was after a cancel", () => {
+    const { blog, state, advance } = mount();
+    const row = layout(blog, 40);
+    pointer(blog, "pointerdown", 118, 225);
+    advance(WHEEL.holdMs);
+    pointer(blog, "pointermove", 60, 225);
+    pointer(blog, "pointerup", 60, 225 - WHEEL.cancelDyPx - 10);
+    advance(1000);
+    expect(state()).toBe("idle");
+    expect(row.scrollLeft).toBe(40);
+  });
+
+  it("ignores a second pointer during a lift, and a non-primary pointer at idle", () => {
+    const { blog, state, advance } = mount();
+    pointer(blog, "pointerdown", 118, 225);
+    advance(WHEEL.holdMs);
+    press(blog, "pointerdown", 200, 225, 2, false);
+    press(blog, "pointerup", 200, 225, 2, false);
+    advance(100);
+    expect(state()).toBe("lifted");
+    pointer(blog, "pointercancel", 118, 225);
+    advance(100);
+    expect(state()).toBe("idle");
+    press(blog, "pointerdown", 118, 225, 3, false);
+    advance(WHEEL.holdMs);
+    expect(state()).toBe("idle");
   });
 });

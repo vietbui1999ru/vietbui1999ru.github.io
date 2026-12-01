@@ -38,18 +38,23 @@ describe("ring", () => {
     expect(front.opacity).toBe(1);
     expect(front.scale).toBe(1);
     for (const i of [1, 2, 5, 6]) expect(itemPose(i, 0, 7, WHEEL).opacity).toBeGreaterThan(0);
-    // Links 3 and 4 sit at +108 and -108 degrees after the wrap.
-    expect(itemPose(3, 0, 7, WHEEL).a).toBeCloseTo(108);
-    expect(itemPose(4, 0, 7, WHEEL).a).toBeCloseTo(-108);
+    // Links 3 and 4 sit three steps out on each side after the wrap.
+    expect(itemPose(3, 0, 7, WHEEL).a).toBeCloseTo(3 * STEP);
+    expect(itemPose(4, 0, 7, WHEEL).a).toBeCloseTo(-3 * STEP);
     expect(itemPose(3, 0, 7, WHEEL).opacity).toBe(0);
     expect(itemPose(4, 0, 7, WHEEL).opacity).toBe(0);
   });
-  it("puts link 6 at -36 degrees after the wrap", () => {
-    expect(itemPose(6, 0, 7, WHEEL).a).toBeCloseTo(-36);
+  it("hides a link at 104 degrees on a wide ring", () => {
+    const wide = { ...WHEEL, stepDeg: 52, visible: 3 };
+    expect(itemPose(2, 0, 7, wide).a).toBeCloseTo(104);
+    expect(itemPose(2, 0, 7, wide).opacity).toBe(0);
+  });
+  it("puts link 6 at -stepDeg after the wrap", () => {
+    expect(itemPose(6, 0, 7, WHEEL).a).toBeCloseTo(-STEP);
   });
   it("never raises opacity or scale as the link moves from the front", () => {
     let last = itemPose(0, 0, 7, WHEEL);
-    for (let angle = 1; angle <= 126; angle++) {
+    for (let angle = 0.5; angle < 3.5 * STEP; angle += 0.5) {
       const pose = itemPose(0, angle, 7, WHEEL);
       expect(pose.opacity).toBeLessThanOrEqual(last.opacity);
       expect(pose.scale).toBeLessThanOrEqual(last.scale);
