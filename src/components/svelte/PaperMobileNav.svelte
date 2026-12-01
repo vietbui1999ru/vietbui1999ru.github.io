@@ -31,6 +31,7 @@ function readPreferences(_node: HTMLElement) {
 
 // The pill row (#59): centre the current link, then keep the edge-fade flags in step.
 // The index comes from the pathname prop; aria-current reaches the DOM in a later effect.
+// The island is not persisted, so each page swap mounts a new nav with a fixed pathname.
 const pillScroll: Attachment<HTMLElement> = (scroller) => {
   const updateFade = () => {
     const fade = edgeFade(scroller.scrollLeft, scroller.clientWidth, scroller.scrollWidth);
@@ -69,7 +70,7 @@ const focusRing = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus
         href={link.href}
         aria-current={isCurrentPage(activeHref, link.href) ? "page" : undefined}
         class={[
-          "relative flex h-[48px] w-[64px] shrink-0 snap-start flex-col items-center justify-center font-mono uppercase no-underline",
+          "relative isolate flex h-[48px] w-[64px] shrink-0 snap-start flex-col items-center justify-center font-mono uppercase no-underline",
           focusRing,
           isCurrentPage(activeHref, link.href) ? "text-ink" : "text-journal-1",
         ]}
