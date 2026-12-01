@@ -54,6 +54,9 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
   let guard = false;
   let body: WheelBody = { angle: 0, vel: 0, snapping: false };
   let last = 0;
+  let before = 0; // Front index before the lift; a cancel restores it.
+  let reduced = false;
+  let pointerFocus = false; // Set by a pointerdown, cleared by a keydown.
 
   const emit = (next: Partial<WheelView>) => {
     view = { ...view, ...next };
@@ -67,13 +70,14 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
     frame = 0;
     clearTimeout(timer);
   };
-  const finish = () => {
+  // Back to idle with `front` in the middle; the idle angle is front * stepDeg.
+  const finish = (front = view.front) => {
     // A hold cancelled before the lift keeps the fps of the last lifted gesture.
     const lifted = liftAt.t >= start.t;
     const seconds = (Date.now() - liftAt.t) / 1000;
     stopLoop();
     const fps = lifted && seconds > 0 ? Math.round(frames / seconds) : view.fps;
-    emit({ ...IDLE, front: view.front, fps });
+    emit({ ...IDLE, front, angle: front * p.stepDeg, fps });
     held = -1;
     pointer = -1;
   };
@@ -91,7 +95,7 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
       tick(front);
       emit({ angle: body.angle, front });
       if (wheelAtRest(body, p)) {
-        finish();
+        finish(front); // The angle snaps exactly to the front link.
         o.onOpen(front);
         return;
       }
@@ -102,6 +106,7 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
   const lift = (pointerId: number) => {
     pill.setPointerCapture?.(pointerId);
     liftAt = { ...lastPos, t: Date.now(), angle: held * p.stepDeg };
+    before = view.front;
     frames = 0;
     samples = [];
     emit({
@@ -113,13 +118,14 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
   };
 
   const down = (e: PointerEvent) => {
+    pointerFocus = true;
     if (view.state === "settling") return; // Ignored, and the guard stays armed.
     // One pointer at a time; an undefined isPrimary (synthetic events) counts as primary.
     if (view.state !== "idle" || e.isPrimary === false) return;
     guard = false;
     const link = (e.target as Element).closest?.("a");
     if (!link || !pill.contains(link)) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     p = o.params();
     held = [...pill.querySelectorAll("a")].indexOf(link);
     start = { x: e.clientX, y: e.clientY, t: Date.now() };
@@ -151,7 +157,13 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
     if (view.state === "pending") return finish(); // A normal tap; its click goes through.
     if (view.state !== "lifted") return;
     guard = true;
-    if (releaseAction(e.clientY - liftAt.y, p) === "cancel") return finish();
+    if (releaseAction(e.clientY - liftAt.y, p) === "cancel") return finish(before);
+    if (reduced) {
+      // No coast and no snap animation: open the front link at once.
+      const front = view.front;
+      finish(front);
+      return o.onOpen(front);
+    }
     const now = Date.now();
     samples = samples.filter((s) => now - s.t <= FLICK_WINDOW);
     const first = samples[0];
@@ -164,7 +176,8 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
 
   const cancel = (e: PointerEvent) => {
     if (e.pointerId !== pointer) return;
-    if (view.state === "pending" || view.state === "lifted") finish();
+    if (view.state === "pending") finish();
+    if (view.state === "lifted") finish(before);
   };
   const click = (e: Event) => {
     if (!guard) return;
@@ -172,6 +185,15 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
     e.preventDefault();
   };
   const prevent = (e: Event) => e.preventDefault();
+  // Keyboard focus brings a link to the middle; focus from a pointer does not.
+  const focusin = (e: Event) => {
+    if (pointerFocus || view.state !== "idle") return;
+    const i = [...pill.querySelectorAll("a")].indexOf(e.target as HTMLAnchorElement);
+    if (i >= 0) emit({ front: i, angle: i * p.stepDeg });
+  };
+  const keydown = () => {
+    pointerFocus = false;
+  };
   // Registered at mount and not passive, so it can stop the pan before it starts.
   const touchmove = (e: TouchEvent) => {
     if (view.state === "lifted" || (view.state === "pending" && view.charge > 0.8))
@@ -187,11 +209,15 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
     ["contextmenu", prevent],
     ["dragstart", prevent],
     ["touchmove", touchmove as EventListener, { passive: false }],
+    ["focusin", focusin],
   ];
   for (const [type, fn, opts] of listeners) pill.addEventListener(type, fn, opts);
+  // Tab fires its keydown before focus moves into the pill, so listen on the window.
+  window.addEventListener("keydown", keydown, true);
   o.onView(view);
   return () => {
     stopLoop();
     for (const [type, fn, opts] of listeners) pill.removeEventListener(type, fn, opts);
+    window.removeEventListener("keydown", keydown, true);
   };
 }

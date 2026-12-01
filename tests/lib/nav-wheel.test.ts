@@ -115,3 +115,26 @@ describe("release", () => {
     expect(releaseAction(0, WHEEL)).toBe("open");
   });
 });
+
+describe("projection", () => {
+  const pose = (i: number) => itemPose(i, 0, 7, WHEEL);
+  it("puts the front link at the centre at full size", () => {
+    expect(pose(0).x).toBe(0);
+    expect(pose(0).scale).toBe(1);
+    expect(pose(0).scaleX).toBe(1);
+  });
+  it("projects the links one and two steps out with the perspective", () => {
+    expect(pose(1).x).toBeCloseTo(72.58, 1);
+    expect(Math.abs(pose(1).x - 72.58)).toBeLessThan(0.05);
+    expect(Math.abs(pose(6).x + 72.58)).toBeLessThan(0.05);
+    expect(Math.abs(pose(2).x - 140.97)).toBeLessThan(0.05);
+    expect(Math.abs(pose(5).x + 140.97)).toBeLessThan(0.05);
+    expect(Math.abs(pose(2).x)).toBeGreaterThan(Math.abs(pose(1).x));
+    for (const i of [1, 2, 5, 6]) expect(pose(i).scaleX).toBeLessThanOrEqual(pose(i).scale);
+  });
+  it("shows one link on each side at idle", () => {
+    const idle = (i: number) => itemPose(i, 0, 7, WHEEL, WHEEL.idleVisible);
+    for (const i of [1, 6]) expect(idle(i).opacity).toBe(1);
+    for (const i of [2, 5]) expect(idle(i).opacity).toBe(0);
+  });
+});

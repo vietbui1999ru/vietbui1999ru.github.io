@@ -2,6 +2,7 @@ import { render } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NavWheelFixture from "@/components/ui-lab/NavWheelFixture.svelte";
+import { NAV_LINKS } from "@/data/navLinks";
 import { WHEEL } from "@/lib/nav-wheel";
 
 // jsdom has no layout, no setPointerCapture and no matchMedia: the tests stub them.
@@ -68,22 +69,14 @@ describe("gesture", () => {
     expect(state()).toBe("idle");
   });
 
-  it("opens the held link on a release with no drag, from a layer inside the pill", () => {
-    const { container, pill, blog, readout, advance } = mount();
+  it("opens the held link on a release with no drag, and keeps it in front", () => {
+    const { blog, readout, advance } = mount();
     pointer(blog, "pointerdown", 118, 225);
     advance(WHEEL.holdMs);
-    expect(pill.contains(container.querySelector("[data-wheel-layer]"))).toBe(true);
     pointer(blog, "pointerup", 118, 225);
     advance(1000);
     expect(readout()).toBe("would open: blog");
-  });
-
-  it("starts no hold under reduced motion", () => {
-    reduced = true;
-    const { blog, state, advance } = mount();
-    pointer(blog, "pointerdown", 118, 225);
-    advance(WHEEL.holdMs);
-    expect(state()).toBe("idle");
+    expect(blog.hasAttribute("data-front")).toBe(true);
   });
 
   it("puts the pill down on a pointercancel after the lift", () => {
@@ -124,15 +117,39 @@ describe("gesture", () => {
 });
 
 describe("a11y", () => {
-  it("hides the wheel layer, keeps 7 real links and cancels the context menu", () => {
-    const { container, pill } = mount();
-    expect(container.querySelector("[data-wheel-layer]")!.getAttribute("aria-hidden")).toBe("true");
+  it("lifts with no animation under reduced motion, and opens with no settle", () => {
+    reduced = true;
+    const { blog, state, readout, advance } = mount();
+    pointer(blog, "pointerdown", 118, 225);
+    advance(WHEEL.holdMs);
+    expect(state()).toBe("lifted");
+    pointer(blog, "pointerup", 118, 225);
+    flushSync();
+    expect(state()).toBe("idle");
+    expect(readout()).toBe("would open: blog");
+  });
+
+  it("keeps 7 real links in order, none hidden from the tree, and cancels the context menu", () => {
+    const { pill } = mount();
     const links = [...pill.querySelectorAll("a")];
-    expect(links).toHaveLength(7);
-    expect(links.every((a) => a.getAttribute("href")?.startsWith("/"))).toBe(true);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(NAV_LINKS.map((l) => l.href));
+    expect(links.some((a) => a.closest("[aria-hidden]"))).toBe(false);
+    const icons = [...pill.querySelectorAll('[aria-hidden="true"]')].filter((e) => e.textContent);
+    const at = (e: Element) => [...pill.querySelectorAll("*")].indexOf(e);
+    expect(icons).toHaveLength(2);
+    expect(at(icons[0])).toBeLessThan(at(links[0]));
+    expect(at(icons[1])).toBeGreaterThan(at(links[6]));
     const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
     links[1].dispatchEvent(menu);
     expect(menu.defaultPrevented).toBe(true);
+  });
+
+  it("brings a keyboard-focused link to the front", () => {
+    const { pill } = mount();
+    const library = pill.querySelector('a[href="/library/"]')!;
+    library.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    flushSync();
+    expect(library.hasAttribute("data-front")).toBe(true);
   });
 });
 
@@ -178,17 +195,6 @@ describe("sliders", () => {
 });
 
 describe("landing", () => {
-  // jsdom has no layout: each link is 64px wide at 64 * i, and the row shows 263px.
-  function layout(blog: HTMLAnchorElement, scrollLeft: number) {
-    const row = blog.parentElement!;
-    row.querySelectorAll("a").forEach((a, i) => {
-      Object.defineProperty(a, "offsetLeft", { configurable: true, value: 64 * i });
-      Object.defineProperty(a, "offsetWidth", { configurable: true, value: 64 });
-    });
-    Object.defineProperty(row, "clientWidth", { configurable: true, value: 263 });
-    row.scrollLeft = scrollLeft;
-    return row;
-  }
   function press(target: Element, type: string, x: number, y: number, id: number, primary = true) {
     const event = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true });
     Object.defineProperty(event, "pointerType", { value: "touch" });
@@ -197,10 +203,14 @@ describe("landing", () => {
     target.dispatchEvent(event);
   }
   const dragPx = (3 * WHEEL.radiusPx * WHEEL.stepDeg * Math.PI) / 180;
+  const link = (pill: HTMLElement, href: string) =>
+    pill.querySelector<HTMLElement>(`a[href="${href}"]`)!;
+  const centred = (a: HTMLElement) =>
+    a.hasAttribute("data-front") && a.style.transform.startsWith("translateX(0px)");
 
-  it("opens the link three steps on and centres it in the row", () => {
-    const { blog, readout, advance } = mount();
-    const row = layout(blog, 0);
+  function landOnProjects() {
+    const m = mount();
+    const { blog, advance } = m;
     pointer(blog, "pointerdown", 118, 225);
     advance(WHEEL.holdMs);
     // A fast swing back just before the pause: stale samples would make it a flick.
@@ -210,21 +220,28 @@ describe("landing", () => {
     advance(200);
     pointer(blog, "pointerup", 118 - dragPx, 225);
     advance(2000);
+    return m;
+  }
+
+  it("opens the link three steps on and keeps it in the middle", () => {
+    const { pill, readout } = landOnProjects();
     expect(readout()).toBe("would open: projects");
-    // projects is link 4: 64 * 4 + 64 / 2 - 263 / 2.
-    expect(row.scrollLeft).toBeCloseTo(64 * 4 + 32 - 263 / 2);
+    expect(centred(link(pill, "/projects/"))).toBe(true);
   });
 
-  it("leaves the row where it was after a cancel", () => {
-    const { blog, state, advance } = mount();
-    const row = layout(blog, 40);
-    pointer(blog, "pointerdown", 118, 225);
-    advance(WHEEL.holdMs);
-    pointer(blog, "pointermove", 60, 225);
-    pointer(blog, "pointerup", 60, 225 - WHEEL.cancelDyPx - 10);
-    advance(1000);
-    expect(state()).toBe("idle");
-    expect(row.scrollLeft).toBe(40);
+  it("restores the front link after a cancel by release or by pointercancel", () => {
+    const { pill, state, advance } = landOnProjects();
+    const about = link(pill, "/about/");
+    for (const end of ["release", "pointercancel"]) {
+      pointer(about, "pointerdown", 190, 225);
+      advance(WHEEL.holdMs);
+      pointer(about, "pointermove", 120, 225);
+      if (end === "release") pointer(about, "pointerup", 120, 225 - WHEEL.cancelDyPx - 10);
+      else pointer(about, "pointercancel", 120, 225);
+      advance(1000);
+      expect(state()).toBe("idle");
+      expect(centred(link(pill, "/projects/"))).toBe(true);
+    }
   });
 
   it("ignores a second pointer during a lift, and a non-primary pointer at idle", () => {
@@ -241,5 +258,28 @@ describe("landing", () => {
     press(blog, "pointerdown", 118, 225, 3, false);
     advance(WHEEL.holdMs);
     expect(state()).toBe("idle");
+  });
+
+  it("keeps the front link on a stepDeg change and on focus from a pointer", () => {
+    const { container, pill, advance } = landOnProjects();
+    const slider = container.querySelector<HTMLInputElement>('input[data-wheel-param="stepDeg"]')!;
+    slider.value = "9";
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    flushSync();
+    expect(centred(link(pill, "/projects/"))).toBe(true);
+    const library = link(pill, "/library/");
+    pointer(library, "pointerdown", 60, 225);
+    pointer(library, "pointerup", 60, 225);
+    library.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    advance(16);
+    expect(centred(link(pill, "/projects/"))).toBe(true);
+  });
+
+  it("takes no taps on hidden links at idle", () => {
+    const { pill } = mount();
+    // Home is in front: thoughts (+2) and about (-2) are hidden.
+    expect(link(pill, "/thoughts/").style.pointerEvents).toBe("none");
+    expect(link(pill, "/about/").style.pointerEvents).toBe("none");
+    expect(link(pill, "/").style.pointerEvents).toBe("");
   });
 });

@@ -19,6 +19,8 @@ export const WHEEL = {
   stepDeg: 7,
   /** Links shown on each side of the front; they fade out from visible - 0.5 to visible + 0.5 steps. */
   visible: 2,
+  /** The same fade band at idle: the front link and one link on each side. */
+  idleVisible: 1.5,
   /** Snap spring stiffness, in 1/s^2. */
   stiffness: 220,
   /** Snap spring damping ratio; 1 means no overshoot. */
@@ -47,6 +49,8 @@ export interface WheelBody {
 
 const DEG = Math.PI / 180;
 const SUB_STEP = 1 / 120;
+/** Viewer distance of the 2D projection, in px: the old wheel layer perspective. */
+export const PERSPECTIVE = 600;
 
 export function holdCharge(elapsedMs: number, p: WheelParams = WHEEL): number {
   return Math.min(1, elapsedMs / p.holdMs);
@@ -61,17 +65,30 @@ export function holdState(
   return elapsedMs >= p.holdMs ? "lifted" : "pending";
 }
 
-/** Position of link `i` on the arc: `a` in degrees from the front, wrapped behind. */
-export function itemPose(i: number, angle: number, count: number, p: WheelParams = WHEEL) {
+/**
+ * Pose of link `i` on the flat ring, projected in 2D. `a` is its angle from the front,
+ * wrapped behind; `x` its offset from the centre in px; `band` the fade band in links.
+ * The projection keeps the look of rotateY(a) translateZ(radiusPx) under perspective:
+ * z = radiusPx * (cos(a) - 1), k = PERSPECTIVE / (PERSPECTIVE - z).
+ */
+export function itemPose(
+  i: number,
+  angle: number,
+  count: number,
+  p: WheelParams = WHEEL,
+  band: number = p.visible,
+) {
   const span = count * p.stepDeg;
   const raw = i * p.stepDeg - angle;
   const a = ((((raw + span / 2) % span) + span) % span) - span / 2;
   const cos = Math.cos(a * DEG);
-  // Past 90 degrees a link faces away (a mirrored label), so it is hidden.
-  const fade = p.visible + 0.5 - Math.abs(a) / p.stepDeg;
+  const k = PERSPECTIVE / (PERSPECTIVE - p.radiusPx * (cos - 1));
+  const x = p.radiusPx * Math.sin(a * DEG) * k;
+  const scale = k * (0.7 + 0.3 * Math.max(0, cos));
+  // Past 90 degrees a link faces away, so it is hidden.
+  const fade = band + 0.5 - Math.abs(a) / p.stepDeg;
   const opacity = Math.abs(a) >= 90 ? 0 : Math.min(1, Math.max(0, fade));
-  const scale = 0.7 + 0.3 * Math.max(0, cos);
-  return { a, opacity, scale };
+  return { a, x, opacity, scale, scaleX: scale * cos };
 }
 
 /** Turns a horizontal drag into degrees: one to one at the front of the ring. */

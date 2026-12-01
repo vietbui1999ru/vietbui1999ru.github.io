@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { NAV_LINKS } from "../../data/navLinks";
 import { WHEEL, itemPose, type WheelParams } from "../../lib/nav-wheel";
@@ -14,6 +15,7 @@ const RANGES: [keyof WheelParams, number, number, number][] = [
   ["tiltDeg", 0, 40, 1],
   ["stepDeg", 3, 52, 0.5],
   ["visible", 1, 3, 0.5],
+  ["idleVisible", 1, 3, 0.5],
   ["stiffness", 40, 600, 10],
   ["damping", 0.2, 1, 0.05],
   ["friction", 0.5, 12, 0.5],
@@ -60,30 +62,30 @@ function copy() {
   navigator.clipboard?.writeText(copied).catch(() => {});
 }
 
+// Untracked, so a slider input does not re-run the attachment or drop a gesture.
 const gesture: Attachment<HTMLElement> = (pill) =>
-  installWheelGesture(pill, {
+  untrack(() => installWheelGesture(pill, {
     count: NAV_LINKS.length,
     params: () => $state.snapshot(params),
     haptics: () => haptics,
     onView: (next) => (view = next),
     onOpen: (index) => {
       const link = NAV_LINKS[index];
-      // The pill lands on the opened link: centre it in the row before the links fade back in.
-      const row = pill.querySelector<HTMLElement>("[data-wheel-row]")!;
-      const a = row.querySelectorAll("a")[index];
-      row.scrollLeft = a.offsetLeft + a.offsetWidth / 2 - row.clientWidth / 2;
       if (navigate) location.assign(link.href);
       else opened = `would open: ${link.label}`;
     },
-  });
+  }));
 
 const shown = $derived(view.state === "lifted" || view.state === "settling");
+// At idle and pending the angle follows the stored front link, so a stepDeg change keeps it centred.
+const angle = $derived(shown ? view.angle : view.front * params.stepDeg);
+const band = $derived(shown ? params.visible : params.idleVisible);
 </script>
 
 <section class="page-container py-section" data-ui-lab="nav-wheel">
   <h2 class="mb-2 font-mono text-step--1 tracking-wider text-ink">nav wheel (#59)</h2>
   <p class="mb-4 font-mono text-xs text-journal-1">hold a link, then drag sideways. drag up or down to cancel.</p>
-  {#if reduced}<p class="mb-4 font-mono text-xs text-journal-1">reduced motion is on: the hold does nothing.</p>{/if}
+  {#if reduced}<p class="mb-4 font-mono text-xs text-journal-1">reduced motion: the wheel moves without animation.</p>{/if}
 
   <div data-wheel-stage class="stage relative mx-auto h-[300px] max-w-[375px]">
     <div class="backdrop" class:on={shown}></div>
@@ -101,41 +103,27 @@ const shown = $derived(view.state === "lifted" || view.state === "settling");
         class="pill flex select-none overflow-hidden rounded-full border-[1.5px] border-ink bg-paper"
         {@attach gesture}
       >
-        <div
-          data-wheel-row
-          class="links relative flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
+        <span class="icon border-r border-journal-3" aria-hidden="true">◐</span>
+        <!-- The idle pill is the wheel at rest: one set of links, placed by itemPose. -->
+        <div class="links relative h-[48px] min-w-0 flex-1">
           {#each NAV_LINKS as link, i (link.href)}
+            {@const pose = itemPose(i, angle, NAV_LINKS.length, params, band)}
             <a
               href={link.href}
               draggable="false"
-              class="flex h-[48px] w-[64px] shrink-0 flex-col items-center justify-center font-mono uppercase text-journal-1 no-underline"
-            >
-              <span class="text-[0.58rem] text-journal-2">{String(i + 1).padStart(2, "0")}</span>
-              <span class="text-[0.62rem] leading-tight tracking-wide">{link.label}</span>
-            </a>
+              class="item font-mono uppercase no-underline"
+              class:front={i === view.front}
+              data-front={i === view.front ? "" : undefined}
+              style:opacity={pose.opacity}
+              style:pointer-events={pose.opacity === 0 ? "none" : undefined}
+              style:transform="translateX({pose.x}px) scale({pose.scaleX}, {pose.scale})"
+            >{link.label}</a>
           {/each}
         </div>
-        <div class="toggles flex shrink-0 border-l border-journal-3 text-journal-1" aria-hidden="true">
-          <span class="grid h-[48px] w-[44px] place-items-center">◐</span>
-          <span class="grid h-[48px] w-[44px] place-items-center">⌕</span>
-        </div>
+        <span class="icon border-l border-journal-3" aria-hidden="true">⌕</span>
         <svg class="charge" aria-hidden="true">
           <rect x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="24" pathLength="1" style:stroke-dashoffset={1 - view.charge} />
         </svg>
-        <div data-wheel-layer aria-hidden="true" class="layer" class:on={shown}>
-          <div class="ring" style:transform="translateZ({-params.radiusPx}px)">
-            {#each NAV_LINKS as link, i (link.href)}
-              {@const pose = itemPose(i, view.angle, NAV_LINKS.length, params)}
-              <span
-                class="item font-mono uppercase"
-                class:front={i === view.front}
-                style:opacity={pose.opacity}
-                style:transform="rotateY({pose.a}deg) translateZ({params.radiusPx}px) scale({pose.scale})"
-              >{link.label}</span>
-            {/each}
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -210,15 +198,25 @@ const shown = $derived(view.state === "lifted" || view.state === "settling");
   }
   .pill {
     position: relative;
-    touch-action: pan-x;
+    touch-action: pan-y;
     -webkit-touch-callout: none;
   }
-  .links,
-  .toggles {
+  /* 40px icon cells on both sides keep the links area centred on the pill. They sit
+     above the links with the paper background, so a link that slides under is covered. */
+  .icon {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 48px;
+    flex-shrink: 0;
+    background: var(--paper);
+    color: var(--color-journal-1);
     transition: opacity 160ms ease;
   }
-  .pill[data-state="lifted"] :is(.links, .toggles),
-  .pill[data-state="settling"] :is(.links, .toggles) {
+  .pill[data-state="lifted"] .icon,
+  .pill[data-state="settling"] .icon {
     opacity: 0;
   }
   .charge {
@@ -235,28 +233,10 @@ const shown = $derived(view.state === "lifted" || view.state === "settling");
   .pill[data-state="idle"] .charge {
     opacity: 0;
   }
-  .layer {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 0;
-    height: 0;
-    perspective: 600px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 160ms ease;
-  }
-  .layer.on {
-    opacity: 1;
-  }
-  .ring {
-    position: absolute;
-    transform-style: preserve-3d;
-  }
   .item {
     position: absolute;
-    left: -32px;
-    top: -24px;
+    left: calc(50% - 32px);
+    top: 0;
     width: 64px;
     height: 48px;
     display: grid;
@@ -264,9 +244,21 @@ const shown = $derived(view.state === "lifted" || view.state === "settling");
     border-radius: 9999px;
     color: var(--ink);
     font-size: 11px;
-    backface-visibility: hidden;
+  }
+  /* At idle the band change fades; while lifted the band follows each frame. */
+  .pill[data-state="idle"] .item {
+    transition: opacity 120ms linear;
   }
   .item.front {
     background: var(--butter);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .backdrop,
+    .pill-wrap,
+    .shadow,
+    .icon,
+    .pill[data-state="idle"] .item {
+      transition: none;
+    }
   }
 </style>
