@@ -56,7 +56,7 @@ const focusRing = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus
 
 <nav
   aria-label="Mobile site navigation"
-  class="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+8px)] z-50 flex overflow-hidden rounded-full border-[1.5px] border-ink bg-paper/95 shadow-hard-sm backdrop-blur md:hidden"
+  class="fixed inset-x-[12px] bottom-[calc(env(safe-area-inset-bottom,0px)+8px)] z-50 flex overflow-hidden rounded-full border-[1.5px] border-ink bg-paper/95 shadow-hard-sm backdrop-blur md:hidden"
   {@attach readPreferences}
 >
   <div
@@ -69,13 +69,13 @@ const focusRing = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus
         href={link.href}
         aria-current={isCurrentPage(activeHref, link.href) ? "page" : undefined}
         class={[
-          "relative flex h-12 w-16 shrink-0 snap-start flex-col items-center justify-center font-mono uppercase no-underline",
+          "relative flex h-[48px] w-[64px] shrink-0 snap-start flex-col items-center justify-center font-mono uppercase no-underline",
           focusRing,
           isCurrentPage(activeHref, link.href) ? "text-ink" : "text-journal-1",
         ]}
       >
         {#if isCurrentPage(activeHref, link.href)}
-          <span aria-hidden="true" class="absolute inset-1 -z-10 rounded-full bg-pastel-butter"></span>
+          <span aria-hidden="true" class="absolute inset-[4px] -z-10 rounded-full bg-pastel-butter"></span>
         {/if}
         <span class="text-[0.58rem] text-journal-2">{String(i + 1).padStart(2, "0")}</span>
         <span class="text-[0.62rem] leading-tight tracking-wide">{link.label}</span>
@@ -88,14 +88,14 @@ const focusRing = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus
       onclick={toggleInkAmbient}
       aria-label={inkAmbientEnabled ? "Disable ink ambient animation" : "Enable ink ambient animation"}
       aria-pressed={inkAmbientEnabled}
-      class={["grid h-12 w-11 cursor-pointer place-items-center border-0 bg-transparent font-mono text-ink", focusRing]}
+      class={["grid h-[48px] w-[44px] cursor-pointer place-items-center border-0 bg-transparent font-mono text-ink", focusRing]}
     >
       {#if inkAmbientEnabled}<PenTool size={18} strokeWidth={1.75} />{:else}<Circle size={12} strokeWidth={2} />{/if}
     </button>
     <button
       onclick={toggleTheme}
       aria-label="Toggle dark mode"
-      class={["grid h-12 w-11 cursor-pointer place-items-center border-0 bg-transparent font-mono text-ink", focusRing]}
+      class={["grid h-[48px] w-[44px] cursor-pointer place-items-center border-0 bg-transparent font-mono text-ink", focusRing]}
     >
       {#if dark}<Sun size={18} strokeWidth={1.75} />{:else}<Moon size={18} strokeWidth={1.75} />{/if}
     </button>
