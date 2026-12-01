@@ -1,0 +1,196 @@
+// Gesture controller of the wheel navbar prototype (#59 step 2): pointer events, the hold
+// timer, the frame loop and the click guard. The motion rules live in nav-wheel.ts; this
+// module only drives them and reports a view for the fixture to render.
+import {
+  type WheelBody,
+  type WheelParams,
+  frontIndex,
+  holdCharge,
+  holdState,
+  pxToDeg,
+  releaseAction,
+  stepWheel,
+  wheelAtRest,
+} from "./nav-wheel";
+
+export type WheelState = "idle" | "pending" | "lifted" | "settling";
+export interface WheelView {
+  state: WheelState;
+  charge: number;
+  angle: number;
+  front: number;
+  wheelX: number;
+  wheelY: number;
+  fps: number;
+}
+export interface WheelGestureOptions {
+  count: number;
+  params: () => WheelParams;
+  haptics: () => boolean;
+  onView: (view: WheelView) => void;
+  onOpen: (index: number) => void;
+}
+
+/** Flick samples older than this are dropped, in ms. */
+const FLICK_WINDOW = 80;
+const IDLE: WheelView = {
+  state: "idle",
+  charge: 0,
+  angle: 0,
+  front: 0,
+  wheelX: 0,
+  wheelY: 0,
+  fps: 0,
+};
+
+export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): () => void {
+  let view: WheelView = { ...IDLE };
+  let p = o.params();
+  let held = -1;
+  let start = { x: 0, y: 0, t: 0 };
+  let liftAt = { x: 0, y: 0, t: 0, angle: 0 };
+  let samples: { x: number; t: number }[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let frame = 0;
+  let frames = 0;
+  let guard = false;
+  let body: WheelBody = { angle: 0, vel: 0, snapping: false };
+  let last = 0;
+
+  const emit = (next: Partial<WheelView>) => {
+    view = { ...view, ...next };
+    o.onView(view);
+  };
+  const tick = (front: number) => {
+    if (front !== view.front && o.haptics()) navigator.vibrate?.(8);
+  };
+  const stopLoop = () => {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    clearTimeout(timer);
+  };
+  const finish = () => {
+    // A hold cancelled before the lift keeps the fps of the last lifted gesture.
+    const lifted = liftAt.t >= start.t;
+    const seconds = (Date.now() - liftAt.t) / 1000;
+    stopLoop();
+    const fps = lifted && seconds > 0 ? Math.round(frames / seconds) : view.fps;
+    emit({ ...IDLE, front: view.front, fps });
+    held = -1;
+  };
+
+  // One frame loop: the charge while pending, the frame count while lifted, the spin after.
+  const loop = () => {
+    const now = Date.now();
+    if (view.state === "pending") emit({ charge: holdCharge(now - start.t, p) });
+    if (view.state === "lifted" || view.state === "settling") frames++;
+    if (view.state === "settling") {
+      const dt = Math.min(0.05, now - last > 0 ? (now - last) / 1000 : 1 / 60);
+      last = now;
+      stepWheel(body, dt, p);
+      const front = frontIndex(body.angle, o.count, p);
+      tick(front);
+      emit({ angle: body.angle, front });
+      if (wheelAtRest(body, p)) {
+        finish();
+        o.onOpen(front);
+        return;
+      }
+    }
+    frame = requestAnimationFrame(loop);
+  };
+
+  const lift = (pointerId: number) => {
+    const link = pill.querySelectorAll<HTMLElement>("a")[held];
+    const linkBox = link.getBoundingClientRect();
+    const pillBox = pill.getBoundingClientRect();
+    const stage = pill.closest<HTMLElement>("[data-wheel-stage]") ?? pill;
+    const stageBox = stage.getBoundingClientRect();
+    const centre = linkBox.left + linkBox.width / 2 - stageBox.left;
+    pill.setPointerCapture?.(pointerId);
+    liftAt = { x: start.x, y: start.y, t: Date.now(), angle: held * p.stepDeg };
+    frames = 0;
+    samples = [];
+    emit({
+      state: "lifted",
+      charge: 1,
+      angle: liftAt.angle,
+      front: held,
+      wheelX: Math.min(Math.max(centre, 0), stageBox.width),
+      wheelY: pillBox.top + pillBox.height / 2 - stageBox.top - p.liftPx,
+    });
+  };
+
+  const down = (e: PointerEvent) => {
+    if (view.state === "settling") return; // Ignored, and the guard stays armed.
+    guard = false;
+    const link = (e.target as Element).closest?.("a");
+    if (!link || !pill.contains(link)) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    p = o.params();
+    held = [...pill.querySelectorAll("a")].indexOf(link);
+    start = { x: e.clientX, y: e.clientY, t: Date.now() };
+    emit({ state: "pending", charge: 0 });
+    timer = setTimeout(() => lift(e.pointerId), p.holdMs);
+    frame = requestAnimationFrame(loop);
+  };
+
+  const move = (e: PointerEvent) => {
+    if (view.state === "pending") {
+      const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+      if (holdState(Date.now() - start.t, moved, p) === "cancelled") finish();
+    } else if (view.state === "lifted") {
+      const now = Date.now();
+      samples = [...samples.filter((s) => now - s.t <= FLICK_WINDOW), { x: e.clientX, t: now }];
+      const angle = liftAt.angle - pxToDeg(e.clientX - liftAt.x, p);
+      const front = frontIndex(angle, o.count, p);
+      tick(front);
+      emit({ angle, front });
+    }
+  };
+
+  const up = (e: PointerEvent) => {
+    if (view.state === "pending") return finish(); // A normal tap; its click goes through.
+    if (view.state !== "lifted") return;
+    guard = true;
+    if (releaseAction(e.clientY - liftAt.y, p) === "cancel") return finish();
+    const first = samples[0];
+    const span = first ? (Date.now() - first.t) / 1000 : 0;
+    const vx = first && span > 0 ? (e.clientX - first.x) / span : 0;
+    body = { angle: view.angle, vel: -pxToDeg(vx, p), snapping: false };
+    last = Date.now();
+    emit({ state: "settling" });
+  };
+
+  const cancel = () => {
+    if (view.state === "pending" || view.state === "lifted") finish();
+  };
+  const click = (e: Event) => {
+    if (!guard) return;
+    guard = false;
+    e.preventDefault();
+  };
+  const prevent = (e: Event) => e.preventDefault();
+  // Registered at mount and not passive, so it can stop the pan before it starts.
+  const touchmove = (e: TouchEvent) => {
+    if (view.state === "lifted" || (view.state === "pending" && view.charge > 0.8))
+      e.preventDefault();
+  };
+
+  const listeners: [string, EventListener, AddEventListenerOptions?][] = [
+    ["pointerdown", down as EventListener],
+    ["pointermove", move as EventListener],
+    ["pointerup", up as EventListener],
+    ["pointercancel", cancel],
+    ["click", click, { capture: true }],
+    ["contextmenu", prevent],
+    ["dragstart", prevent],
+    ["touchmove", touchmove as EventListener, { passive: false }],
+  ];
+  for (const [type, fn, opts] of listeners) pill.addEventListener(type, fn, opts);
+  o.onView(view);
+  return () => {
+    stopLoop();
+    for (const [type, fn, opts] of listeners) pill.removeEventListener(type, fn, opts);
+  };
+}
