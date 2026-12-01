@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import {
+  WHEEL,
+  frontIndex,
+  holdCharge,
+  holdState,
+  itemPose,
+  pxToDeg,
+  releaseAction,
+  stepWheel,
+  wheelAtRest,
+  type WheelBody,
+} from "@/lib/nav-wheel";
+
+const STEP = WHEEL.stepDeg;
+
+describe("hold", () => {
+  it("is pending before holdMs with small movement", () => {
+    expect(holdState(WHEEL.holdMs - 1, WHEEL.cancelMovePx, WHEEL)).toBe("pending");
+  });
+  it("lifts at holdMs", () => {
+    expect(holdState(WHEEL.holdMs, 0, WHEEL)).toBe("lifted");
+  });
+  it("cancels on movement over cancelMovePx before holdMs", () => {
+    expect(holdState(100, WHEEL.cancelMovePx + 1, WHEEL)).toBe("cancelled");
+  });
+  it("charges from 0 to 1 over holdMs", () => {
+    expect(holdCharge(0, WHEEL)).toBe(0);
+    expect(holdCharge(WHEEL.holdMs / 2, WHEEL)).toBe(0.5);
+    expect(holdCharge(WHEEL.holdMs, WHEEL)).toBe(1);
+    expect(holdCharge(WHEEL.holdMs * 3, WHEEL)).toBe(1);
+  });
+});
+
+describe("ring", () => {
+  it("shows the front link and two links on each side, and hides the next ones", () => {
+    const front = itemPose(0, 0, 7, WHEEL);
+    expect(front.opacity).toBe(1);
+    expect(front.scale).toBe(1);
+    for (const i of [1, 2, 5, 6]) expect(itemPose(i, 0, 7, WHEEL).opacity).toBeGreaterThan(0);
+    // Links 3 and 4 sit at +108 and -108 degrees after the wrap.
+    expect(itemPose(3, 0, 7, WHEEL).a).toBeCloseTo(108);
+    expect(itemPose(4, 0, 7, WHEEL).a).toBeCloseTo(-108);
+    expect(itemPose(3, 0, 7, WHEEL).opacity).toBe(0);
+    expect(itemPose(4, 0, 7, WHEEL).opacity).toBe(0);
+  });
+  it("puts link 6 at -36 degrees after the wrap", () => {
+    expect(itemPose(6, 0, 7, WHEEL).a).toBeCloseTo(-36);
+  });
+  it("never raises opacity or scale as the link moves from the front", () => {
+    let last = itemPose(0, 0, 7, WHEEL);
+    for (let angle = 1; angle <= 126; angle++) {
+      const pose = itemPose(0, angle, 7, WHEEL);
+      expect(pose.opacity).toBeLessThanOrEqual(last.opacity);
+      expect(pose.scale).toBeLessThanOrEqual(last.scale);
+      last = pose;
+    }
+  });
+  it("wraps the front index", () => {
+    expect(frontIndex(-STEP / 3, 7, WHEEL)).toBe(0);
+    expect(frontIndex(6.6 * STEP, 7, WHEEL)).toBe(0);
+    expect(frontIndex(-STEP, 7, WHEEL)).toBe(6);
+  });
+});
+
+/** Runs stepWheel at 60 Hz until rest; returns the time and the first overshoot. */
+function settle(body: WheelBody) {
+  const start = body.angle;
+  let overshoot = 0;
+  let t = 0;
+  for (; t < 4 && !wheelAtRest(body, WHEEL); t += 1 / 60) {
+    stepWheel(body, 1 / 60, WHEEL);
+    if (body.snapping) {
+      const target = Math.round(body.angle / STEP) * STEP;
+      // Past the target, on the far side from where the snap came.
+      if (Math.sign(body.angle - target) !== Math.sign(start - target)) {
+        overshoot = Math.max(overshoot, Math.abs(body.angle - target));
+      }
+    }
+  }
+  return { t, overshoot };
+}
+
+describe("spin", () => {
+  it("settles from a third of a step onto the nearest link within 2 s", () => {
+    const body: WheelBody = { angle: STEP / 3, vel: 0, snapping: false };
+    const { t, overshoot } = settle(body);
+    expect(t).toBeLessThan(2);
+    expect(body.angle).toBeCloseTo(0, 0);
+    expect(overshoot).toBeLessThan(STEP / 2);
+  });
+  it("coasts past at least one link on a 600 deg/s flick, then settles on another link", () => {
+    const body: WheelBody = { angle: 0, vel: 600, snapping: false };
+    const { t } = settle(body);
+    expect(t).toBeLessThan(2);
+    const link = Math.round(body.angle / STEP);
+    expect(Math.abs(body.angle - link * STEP)).toBeLessThan(0.2);
+    expect(link).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("release", () => {
+  it("turns radiusPx * PI / 180 px into 1 degree", () => {
+    expect(pxToDeg((WHEEL.radiusPx * Math.PI) / 180, WHEEL)).toBeCloseTo(1);
+  });
+  it("cancels past cancelDyPx up or down and opens otherwise", () => {
+    expect(releaseAction(WHEEL.cancelDyPx + 1, WHEEL)).toBe("cancel");
+    expect(releaseAction(-WHEEL.cancelDyPx - 1, WHEEL)).toBe("cancel");
+    expect(releaseAction(WHEEL.cancelDyPx, WHEEL)).toBe("open");
+    expect(releaseAction(0, WHEEL)).toBe("open");
+  });
+});

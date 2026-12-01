@@ -1,0 +1,110 @@
+// Motion rules of the wheel navbar prototype (#59 step 2), free of DOM code.
+//
+// A held pill lifts after `holdMs`. Its links sit on a flat arc, `stepDeg` apart, and the
+// wheel `angle` turns the arc. After release the wheel coasts with friction while it is
+// fast, then a spring snaps it to the nearest link:
+// vel += (stiffness * (target - angle) - 2 * damping * sqrt(stiffness) * vel) * h,
+// then vel -= vel * friction * h, in sub-steps of 1/120 s (the same as stepRail).
+
+export const WHEEL = {
+  /** Hold time before the pill lifts, in ms. */
+  holdMs: 450,
+  /** Movement before the lift that cancels the hold, in px. */
+  cancelMovePx: 8,
+  /** Ring radius, in px. */
+  radiusPx: 150,
+  /** View angle from above, in degrees: 0 is eye level. */
+  tiltDeg: 18,
+  /** Angle between links on the arc, in degrees. */
+  stepDeg: 36,
+  /** Snap spring stiffness, in 1/s^2. */
+  stiffness: 220,
+  /** Snap spring damping ratio; 1 means no overshoot. */
+  damping: 0.55,
+  /** Coast friction, in 1/s. */
+  friction: 4,
+  /** Speed under which the snap takes over, in deg/s. */
+  snapSpeed: 90,
+  /** Vertical release distance that cancels, in px. */
+  cancelDyPx: 56,
+  /** How far the pill rises, in px. */
+  liftPx: 24,
+  /** How much the pill grows when it lifts. */
+  liftScale: 1.04,
+};
+export type WheelParams = typeof WHEEL;
+
+export interface WheelBody {
+  /** Wheel angle in degrees; not wrapped. */
+  angle: number;
+  /** Angular speed in deg/s. */
+  vel: number;
+  /** True once the snap phase starts; it stays true. */
+  snapping: boolean;
+}
+
+const DEG = Math.PI / 180;
+const SUB_STEP = 1 / 120;
+const FADE_FROM = Math.cos(80 * DEG);
+
+export function holdCharge(elapsedMs: number, p: WheelParams = WHEEL): number {
+  return Math.min(1, elapsedMs / p.holdMs);
+}
+
+export function holdState(
+  elapsedMs: number,
+  movedPx: number,
+  p: WheelParams = WHEEL,
+): "pending" | "cancelled" | "lifted" {
+  if (movedPx > p.cancelMovePx) return "cancelled";
+  return elapsedMs >= p.holdMs ? "lifted" : "pending";
+}
+
+/** Position of link `i` on the arc: `a` in degrees from the front, wrapped behind. */
+export function itemPose(i: number, angle: number, count: number, p: WheelParams = WHEEL) {
+  const span = count * p.stepDeg;
+  const raw = i * p.stepDeg - angle;
+  const a = ((((raw + span / 2) % span) + span) % span) - span / 2;
+  const cos = Math.cos(a * DEG);
+  // Past 90 degrees a link faces away (a mirrored label), so it is hidden.
+  const opacity = Math.abs(a) >= 90 ? 0 : Math.min(1, Math.max(0, cos / FADE_FROM));
+  const scale = 0.7 + 0.3 * Math.max(0, cos);
+  return { a, opacity, scale };
+}
+
+/** Turns a horizontal drag into degrees: one to one at the front of the ring. */
+export function pxToDeg(dx: number, p: WheelParams = WHEEL): number {
+  return (dx / p.radiusPx) * (180 / Math.PI);
+}
+
+export function frontIndex(angle: number, count: number, p: WheelParams = WHEEL): number {
+  const n = Math.round(angle / p.stepDeg);
+  return ((n % count) + count) % count;
+}
+
+/** Advances the released wheel by `dt` seconds. Mutates and returns `body`. */
+export function stepWheel(body: WheelBody, dt: number, p: WheelParams = WHEEL): WheelBody {
+  const steps = Math.max(1, Math.ceil(dt / SUB_STEP));
+  const h = dt / steps;
+  const c = 2 * p.damping * Math.sqrt(p.stiffness);
+  for (let k = 0; k < steps; k++) {
+    if (!body.snapping && Math.abs(body.vel) <= p.snapSpeed) body.snapping = true;
+    if (body.snapping) {
+      const target = Math.round(body.angle / p.stepDeg) * p.stepDeg;
+      body.vel += (p.stiffness * (target - body.angle) - c * body.vel) * h;
+    }
+    body.vel -= body.vel * p.friction * h;
+    body.angle += body.vel * h;
+  }
+  return body;
+}
+
+/** At rest when snapping, within 0.2 degrees of a link and under 2 deg/s. */
+export function wheelAtRest(body: WheelBody, p: WheelParams = WHEEL): boolean {
+  const target = Math.round(body.angle / p.stepDeg) * p.stepDeg;
+  return body.snapping && Math.abs(target - body.angle) < 0.2 && Math.abs(body.vel) < 2;
+}
+
+export function releaseAction(dyPx: number, p: WheelParams = WHEEL): "open" | "cancel" {
+  return Math.abs(dyPx) > p.cancelDyPx ? "cancel" : "open";
+}
