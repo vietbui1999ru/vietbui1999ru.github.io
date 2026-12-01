@@ -79,6 +79,9 @@ copyLibraryCovers(vaultRoot, path.resolve(__dirname, "src/assets/library"), {
 export default defineConfig({
   site,
   base,
+  // The dev toolbar sits at the bottom centre and covers the mobile nav. The site has its
+  // own dev monitor (src/lib/dev-monitor), which sits above the nav.
+  devToolbar: { enabled: false },
   // GitHub Pages serves each page from a folder and redirects /x to /x/ (one round trip
   // per click, #37). Every internal page link ends with a slash.
   trailingSlash: "always",
