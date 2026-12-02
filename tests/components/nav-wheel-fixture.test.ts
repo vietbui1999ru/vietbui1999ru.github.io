@@ -3,7 +3,9 @@ import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NavWheelFixture from "@/components/ui-lab/NavWheelFixture.svelte";
 import { NAV_LINKS } from "@/data/navLinks";
-import { WHEEL } from "@/lib/nav-wheel";
+import { WHEEL, restIndex } from "@/lib/nav-wheel";
+import { calls as prefetched } from "../stubs/astro-prefetch";
+import { calls as navigated } from "../stubs/astro-transitions-client";
 
 // jsdom has no layout, no setPointerCapture and no matchMedia: the tests stub them.
 // Pointer events are MouseEvents with pointerType and pointerId set by defineProperty.
@@ -375,5 +377,62 @@ describe("swipe", () => {
     pointer(blog, "pointerup", 118 - dragPx, 225);
     flushSync();
     expect(state()).toBe("idle");
+  });
+});
+
+describe("snappy", () => {
+  const dragPx = (3 * WHEEL.radiusPx * WHEEL.stepDeg * Math.PI) / 180;
+  const STEP = WHEEL.stepDeg;
+  beforeEach(() => {
+    prefetched.length = 0;
+    navigated.length = 0;
+  });
+
+  it("opens the held link at release, before any frame", () => {
+    const { blog, readout, advance } = mount();
+    pointer(blog, "pointerdown", 118, 225);
+    advance(WHEEL.holdMs);
+    pointer(blog, "pointerup", 118, 225);
+    flushSync();
+    expect(readout()).toBe("would open: blog");
+  });
+
+  it("opens at release the link a flick will rest on, and lands it", () => {
+    const { pill, blog, readout, advance } = mount();
+    pointer(blog, "pointerdown", 118, 225);
+    advance(WHEEL.holdMs);
+    pointer(blog, "pointermove", 118, 225);
+    advance(16);
+    pointer(blog, "pointermove", 118 - dragPx, 225);
+    pointer(blog, "pointerup", 118 - dragPx, 225);
+    flushSync();
+    const rest = NAV_LINKS[restIndex(4 * STEP, (3 * STEP) / 0.016, 7, WHEEL)];
+    expect(readout()).toBe(`would open: ${rest.label}`);
+    advance(2000);
+    expect(pill.querySelector(`a[href="${rest.href}"]`)!.hasAttribute("data-front")).toBe(true);
+  });
+
+  it("prefetches the held link and each new front link once", () => {
+    const { blog, advance } = mount();
+    pointer(blog, "pointerdown", 118, 225);
+    advance(WHEEL.holdMs);
+    pointer(blog, "pointermove", 118 - dragPx / 3, 225);
+    pointer(blog, "pointermove", 118 - (2 * dragPx) / 3, 225);
+    pointer(blog, "pointermove", 118 - (2 * dragPx) / 3 - 1, 225);
+    flushSync();
+    expect(prefetched).toEqual(["/blog/", "/thoughts/", "/library/"]);
+  });
+
+  it("navigates softly with navigate on release", () => {
+    const { container, blog, advance } = mount();
+    container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[1].click();
+    flushSync();
+    const path = location.pathname;
+    pointer(blog, "pointerdown", 118, 225);
+    advance(WHEEL.holdMs);
+    pointer(blog, "pointerup", 118, 225);
+    flushSync();
+    expect(navigated).toEqual(["/blog/"]);
+    expect(location.pathname).toBe(path);
   });
 });

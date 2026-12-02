@@ -9,6 +9,7 @@ import {
   moveIntent,
   pxToDeg,
   releaseAction,
+  restAngle,
   stepWheel,
   wheelAtRest,
 } from "./nav-wheel";
@@ -97,9 +98,8 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
       tick(front);
       emit({ angle: body.angle, front });
       if (wheelAtRest(body, p)) {
-        const open = view.state === "settling";
+        // The link opened at release (settling) or opens on a tap (gliding): only land it.
         finish(front); // The angle snaps exactly to the front link.
-        if (open) o.onOpen(front);
         return;
       }
     }
@@ -189,9 +189,11 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
       finish(front);
       return o.onOpen(front);
     }
-    body = { angle: view.angle, vel: flickVel(e), snapping: false };
+    body = release(e);
     last = Date.now();
     emit({ state: "settling" });
+    // Open at release the link the wheel will rest on; the settle plays on.
+    o.onOpen(frontIndex(body.target!, o.count, p));
   };
 
   const flickVel = (e: PointerEvent) => {
@@ -201,11 +203,17 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
     const span = first ? (now - first.t) / 1000 : 0;
     return -pxToDeg(first && span > 0 ? (e.clientX - first.x) / span : 0, p);
   };
+  // The released body, pinned to the link where today's physics would rest.
+  const release = (e: PointerEvent): WheelBody => {
+    const vel = flickVel(e);
+    const target = Math.round(restAngle(view.angle, vel, p) / p.stepDeg) * p.stepDeg;
+    return { angle: view.angle, vel, snapping: false, target };
+  };
   // A swipe release coasts and lands a link in the middle; it opens nothing.
   const endSwipe = (e: PointerEvent) => {
     guard = true;
     if (reduced) return finish(view.front);
-    body = { angle: view.angle, vel: flickVel(e), snapping: false };
+    body = release(e);
     last = Date.now();
     emit({ state: "gliding" });
   };

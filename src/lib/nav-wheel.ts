@@ -51,6 +51,8 @@ export interface WheelBody {
   vel: number;
   /** True once the snap phase starts; it stays true. */
   snapping: boolean;
+  /** Optional fixed snap target, an unwrapped angle; without it the nearest link is used. */
+  target?: number;
 }
 
 const DEG = Math.PI / 180;
@@ -131,7 +133,7 @@ export function stepWheel(body: WheelBody, dt: number, p: WheelParams = WHEEL): 
   for (let k = 0; k < steps; k++) {
     if (!body.snapping && Math.abs(body.vel) <= p.snapSpeed) body.snapping = true;
     if (body.snapping) {
-      const target = Math.round(body.angle / p.stepDeg) * p.stepDeg;
+      const target = body.target ?? Math.round(body.angle / p.stepDeg) * p.stepDeg;
       body.vel += (p.stiffness * (target - body.angle) - c * body.vel) * h;
     }
     body.vel -= body.vel * p.friction * h;
@@ -142,8 +144,24 @@ export function stepWheel(body: WheelBody, dt: number, p: WheelParams = WHEEL): 
 
 /** At rest when snapping, within 0.2 degrees of a link and under 2 deg/s. */
 export function wheelAtRest(body: WheelBody, p: WheelParams = WHEEL): boolean {
-  const target = Math.round(body.angle / p.stepDeg) * p.stepDeg;
+  const target = body.target ?? Math.round(body.angle / p.stepDeg) * p.stepDeg;
   return body.snapping && Math.abs(target - body.angle) < 0.2 && Math.abs(body.vel) < 2;
+}
+
+/** Where the released wheel comes to rest: the same physics run ahead, with no target. */
+export function restAngle(angle: number, vel: number, p: WheelParams = WHEEL): number {
+  const body: WheelBody = { angle, vel, snapping: false };
+  for (let t = 0; t < 10 && !wheelAtRest(body, p); t += 1 / 60) stepWheel(body, 1 / 60, p);
+  return body.angle;
+}
+
+export function restIndex(
+  angle: number,
+  vel: number,
+  count: number,
+  p: WheelParams = WHEEL,
+): number {
+  return frontIndex(restAngle(angle, vel, p), count, p);
 }
 
 export function releaseAction(dyPx: number, p: WheelParams = WHEEL): "open" | "cancel" {

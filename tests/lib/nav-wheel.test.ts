@@ -7,6 +7,8 @@ import {
   itemPose,
   moveIntent,
   pressDepth,
+  restAngle,
+  restIndex,
   pxToDeg,
   releaseAction,
   stepWheel,
@@ -156,5 +158,23 @@ describe("swipe", () => {
     expect(moveIntent(12, 3, WHEEL)).toBe("swipe");
     expect(moveIntent(-12, 3, WHEEL)).toBe("swipe");
     expect(moveIntent(3, 12, WHEEL)).toBe("cancel");
+  });
+});
+
+describe("snappy", () => {
+  it("predicts where the released wheel comes to rest", () => {
+    expect(restIndex(0, 0, 7, WHEEL)).toBe(0);
+    expect(Math.abs(restAngle(0, 600, WHEEL) - 126)).toBeLessThan(0.5);
+    expect(restIndex(0, 600, 7, WHEEL)).toBe(4);
+  });
+  it("settles on a fixed target", () => {
+    const body = { angle: 0, vel: 0, snapping: false, target: 3 * STEP };
+    let t = 0;
+    while (!wheelAtRest(body, WHEEL) && t < 2) {
+      stepWheel(body, 1 / 60, WHEEL);
+      t += 1 / 60;
+    }
+    expect(wheelAtRest(body, WHEEL)).toBe(true);
+    expect(body.angle).toBeCloseTo(3 * STEP, 0);
   });
 });

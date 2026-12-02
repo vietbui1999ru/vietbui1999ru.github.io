@@ -1,5 +1,8 @@
 <script lang="ts">
+import { prefetch } from "astro:prefetch";
+import { navigate as go } from "astro:transitions/client";
 import { untrack } from "svelte";
+import { SvelteSet } from "svelte/reactivity";
 import type { Attachment } from "svelte/attachments";
 import { NAV_LINKS } from "../../data/navLinks";
 import { WHEEL, itemPose, pressDepth, type WheelParams } from "../../lib/nav-wheel";
@@ -65,16 +68,27 @@ function copy() {
   navigator.clipboard?.writeText(copied).catch(() => {});
 }
 
+const warmed = new SvelteSet<string>();
+function warm(href: string) {
+  if (warmed.has(href)) return;
+  warmed.add(href);
+  prefetch(href);
+}
+
 // Untracked, so a slider input does not re-run the attachment or drop a gesture.
 const gesture: Attachment<HTMLElement> = (pill) =>
   untrack(() => installWheelGesture(pill, {
     count: NAV_LINKS.length,
     params: () => $state.snapshot(params),
     haptics: () => haptics,
-    onView: (next) => (view = next),
+    onView: (next) => {
+      // Prefetch each link that turns to the front, once per page view.
+      if (next.state !== "idle" && next.state !== "pending") warm(NAV_LINKS[next.front].href);
+      view = next;
+    },
     onOpen: (index) => {
       const link = NAV_LINKS[index];
-      if (navigate) location.assign(link.href);
+      if (navigate) go(link.href);
       else opened = `would open: ${link.label}`;
     },
   }));

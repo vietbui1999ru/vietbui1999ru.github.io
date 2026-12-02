@@ -26,7 +26,15 @@ export default defineConfig({
   },
   resolve: {
     conditions: ["browser"],
-    alias: { "@": path.resolve(__dirname, "src") },
+    alias: {
+      "@": path.resolve(__dirname, "src"),
+      // Astro virtual modules, stubbed so the wheel fixture tests can read their calls.
+      "astro:prefetch": path.resolve(__dirname, "tests/stubs/astro-prefetch.ts"),
+      "astro:transitions/client": path.resolve(
+        __dirname,
+        "tests/stubs/astro-transitions-client.ts",
+      ),
+    },
     dedupe: ["react", "react-dom"],
   },
 });
