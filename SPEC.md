@@ -1,5 +1,5 @@
 ---
-status: approved
+status: draft
 branch: feat/wheel-lab
 ---
 <!-- Critic (Opus, no history) accepted on 2026-12-01 after eight rounds; its non-blocking notes are folded in. The owner records approval in /gates. -->
@@ -123,6 +123,27 @@ The owner asked for a deeper, more visible press during the hold, so the pill si
 - Only `transform` and `opacity` change for the press.
 - Tests: Revision 3 adds a `press` block in each test file, as AC-14 states. It changes no existing test.
 
+### Revision 4: a plain swipe turns the pill (2026-12-02)
+The owner asked that a normal swipe, with no hold, also turns the pill's links. Owner decision: the swipe lands a link in the middle and opens nothing; a tap on that link opens it. Hold-and-drag still opens on release. Each rule here replaces the earlier rule it names.
+- Move intent. A new pure function `moveIntent(dx, dy, p)` in `src/lib/nav-wheel.ts` returns `"none"` while `hypot(dx, dy) <= cancelMovePx`, `"swipe"` when `abs(dx) > abs(dy)`, and `"cancel"` otherwise. While pending, the fixture asks it on each move. This replaces the rule that any move over `cancelMovePx` before `holdMs` cancels the hold: only a mostly vertical move cancels, and the page scrolls (`touch-action: pan-y`).
+- Swiping. On `"swipe"` the hold timer stops, the pointer is captured, and the pill gets `data-state="swiping"`. The pill does not lift, tilt, press or dim the stage, and the icons stay. The links keep the idle band (`idleVisible`). The angle follows the finger one to one from the swipe start: `angle = startAngle - pxToDeg(dx)`, where `startAngle` is `front * stepDeg` and `dx` counts from the `pointerdown`. The highlight and the haptic tick follow `frontIndex`, as in the held wheel.
+- Gliding. On `pointerup` the flick velocity comes from the same 80 ms samples, and the pill gets `data-state="gliding"`. `stepWheel` runs until `wheelAtRest`. Then the angle snaps exactly, that link becomes the stored front link, and the pill returns to `idle`. Nothing opens and the readout does not change. A `pointercancel` while swiping restores the front link from before the swipe.
+- The click guard arms on a swipe release, as on a lifted release, so the link under the finger does not open. A `pointerdown` during `gliding` is ignored, as during `settling`.
+- Reduced motion. A swipe still follows the finger, because that is direct manipulation. The release snaps at once to the nearest link, with no coast.
+- The links have no opacity transition while swiping or gliding (the idle-only rule already gives this).
+- Fixture values by state. `angle` uses `view.angle` in `lifted`, `settling`, `swiping` and `gliding`, and `front * stepDeg` at `idle` and `pending`. `shown` (the backdrop, the lift CSS and the `visible` band) stays `lifted` or `settling` only. On a swipe, `charge` returns to 0, so the charge line and the press go away.
+- Leaving pending for swiping uses no transition on the pill wrapper, the pill and the shade, so a swipe shows no sink bounce. The `swiping` and `gliding` states use `transition: none` for those three elements.
+- The `touchmove` listener also calls `preventDefault` while swiping, so vertical drift does not scroll the page mid-swipe on iOS.
+- The fps readout keeps its value after a swipe; only a lift counts frames.
+- Earlier text that Revision 4 supersedes:
+  - Owner decision "Movement over 8px before the hold ends cancels the pickup" becomes "a mostly vertical move over 8px cancels it; a mostly horizontal one starts a swipe".
+  - Gesture step 2: "Movement over `cancelMovePx` ... before `holdMs` cancels" now applies to a `"cancel"` intent only.
+  - The Revision 2 touch bullet: "a horizontal move before the lift cancels the hold" becomes "starts a swipe".
+  - "Pointer capture starts only at the lift" becomes "at the lift or at the swipe start".
+  - The `touchmove` rule gains the `swiping` state, as above.
+  - AC-5: its 12px move is a vertical move.
+- Tests: Revision 4 changes the gesture test "cancels the hold on a 12px move before holdMs" to a 12px vertical move, because a 12px horizontal move now starts a swipe. It adds a `swipe` block in each test file, as AC-15 states.
+
 ## Acceptance Criteria
 - AC-1: `holdState` is `"pending"` before `holdMs` with movement at or under `cancelMovePx`, `"lifted"` at `holdMs`, and `"cancelled"` for movement over `cancelMovePx` before `holdMs`. `holdCharge` is 0 at 0, 0.5 at half `holdMs`, and 1 at and after `holdMs`.
   verify: `npx vitest run tests/lib/nav-wheel.test.ts -t "hold"`
@@ -132,7 +153,7 @@ The owner asked for a deeper, more visible press during the hold, so the pill si
   verify: `npx vitest run tests/lib/nav-wheel.test.ts -t "spin"`
 - AC-4: `pxToDeg` turns `radiusPx * PI / 180` px into 1 degree. `releaseAction` returns `"cancel"` over `cancelDyPx` up or down and `"open"` otherwise.
   verify: `npx vitest run tests/lib/nav-wheel.test.ts -t "release"`
-- AC-5: In the fixture, with fake timers: a touch `pointerdown` on the blog link and no movement gives `data-state="pending"`, then `"lifted"` after `holdMs`. A move of 12px before `holdMs` returns the pill to `data-state="idle"` with no lift. A `pointerup` after the lift with no drag, then fake timers advanced past the settle frames, writes `would open: blog`. After that release, the blog link is the front link at idle (`data-front` on it). A `pointercancel` after the lift returns the pill to `data-state="idle"`. After a lifted release, a `click` dispatched on the link has `defaultPrevented` true. After a lift and a release with a drag (no click), with fake timers advanced past the settle, the next tap's `pointerdown`, `pointerup` and `click` leave `defaultPrevented` false.
+- AC-5: In the fixture, with fake timers: a touch `pointerdown` on the blog link and no movement gives `data-state="pending"`, then `"lifted"` after `holdMs`. A vertical move of 12px before `holdMs` returns the pill to `data-state="idle"` with no lift. A `pointerup` after the lift with no drag, then fake timers advanced past the settle frames, writes `would open: blog`. After that release, the blog link is the front link at idle (`data-front` on it). A `pointercancel` after the lift returns the pill to `data-state="idle"`. After a lifted release, a `click` dispatched on the link has `defaultPrevented` true. After a lift and a release with a drag (no click), with fake timers advanced past the settle, the next tap's `pointerdown`, `pointerup` and `click` leave `defaultPrevented` false.
   verify: `npx vitest run tests/components/nav-wheel-fixture.test.ts -t "gesture"`
 - AC-6: Under reduced motion, a hold of `holdMs` gives `data-state="lifted"`, and a release with no drag writes `would open: blog` with no settle frames. The pill holds exactly 7 links, in `NAV_LINKS` order, with real `href` values, and no `aria-hidden` element holds a link. A `focus` event on the library link makes it the front link (`data-front`). The two icon stand-ins have `aria-hidden="true"`, the theme one before the links and the search one after them in DOM order. The pill cancels `contextmenu` (the event's `defaultPrevented` is true after dispatch).
   verify: `npx vitest run tests/components/nav-wheel-fixture.test.ts -t "a11y"`
@@ -146,7 +167,7 @@ The owner asked for a deeper, more visible press during the hold, so the pill si
   baseline: pass
 - AC-10: In a production build, `/ui-lab/` is still the redirect page, and no HTML page references the fixture.
   verify: `VAULT_ROOT=tests/fixtures/garden-vault npx astro build --outDir .cache/verify-wheel-lab >/dev/null && grep -q "Redirecting" .cache/verify-wheel-lab/ui-lab/index.html && ! grep -rl "NavWheelFixture" .cache/verify-wheel-lab --include=*.html`
-- AC-11: Owner tuning on a real phone through `astro dev --host`: the hold, the charge line, the lift, the spin, the snap, the haptic tick (Android), release to open, drag-off to cancel, and the frame-rate readout. The owner copies the tuned values into #59. A quick tap on a pill link navigates. During the hold, check that the pill visibly sinks onto its shadow and signals a hold, and that a quick tap springs back without a jumpy feel. Before tuning, press "Reset" once: saved slider values from the first session override the Revision 1 defaults. Then check that the ring looks nearly flat and that the pill tilts with the wheel. Check that the idle pill looks like the wheel at rest, that the icons and the three links look balanced around the pill centre, and that after a release the link where the wheel stopped stays in the middle, where a tap opens it. Check that a tap on a side link opens it, and that a vertical page scroll that starts on the pill works. The held link jumps to the pill centre at the lift; note it if that feels wrong. At radius 600, `snapSpeed` 90 deg/s is about 940 px/s, so most flicks skip the coast; tune `snapSpeed` down if a flick feels dead. A page scroll that starts late in the hold, after the charge passes 0.8, may be blocked; note it if it feels wrong. On Chrome Android, watch for a `pointercancel` near the lift: the long-press timeout (about 400 to 500 ms) is close to `holdMs`. The first hold on a fresh page may give no haptic tick until one tap has happened (Chrome sticky activation); that is expected. The owner also says whether opening after the wheel settles feels right.
+- AC-11: Owner tuning on a real phone through `astro dev --host`: the hold, the charge line, the lift, the spin, the snap, the haptic tick (Android), release to open, drag-off to cancel, and the frame-rate readout. The owner copies the tuned values into #59. A quick tap on a pill link navigates. Check that a plain sideways swipe turns the pill with no visible sink bounce, lands a link in the middle and opens nothing, that a tap then opens it, and that a vertical scroll starting on the pill still scrolls the page. During the hold, check that the pill visibly sinks onto its shadow and signals a hold, and that a quick tap springs back without a jumpy feel. Before tuning, press "Reset" once: saved slider values from the first session override the Revision 1 defaults. Then check that the ring looks nearly flat and that the pill tilts with the wheel. Check that the idle pill looks like the wheel at rest, that the icons and the three links look balanced around the pill centre, and that after a release the link where the wheel stopped stays in the middle, where a tap opens it. Check that a tap on a side link opens it, and that a vertical page scroll that starts on the pill works. The held link jumps to the pill centre at the lift; note it if that feels wrong. At radius 600, `snapSpeed` 90 deg/s is about 940 px/s, so most flicks skip the coast; tune `snapSpeed` down if a flick feels dead. A page scroll that starts late in the hold, after the charge passes 0.8, may be blocked; note it if it feels wrong. On Chrome Android, watch for a `pointercancel` near the lift: the long-press timeout (about 400 to 500 ms) is close to `holdMs`. The first hold on a fresh page may give no haptic tick until one tap has happened (Chrome sticky activation); that is expected. The owner also says whether opening after the wheel settles feels right.
   verify: manual - owner phone session
 - AC-12: In the fixture, with fake timers: a lift on the blog link, a left drag of `3 * stepDeg` degrees in px (`3 * radiusPx * stepDeg * PI / 180`), a fast swing back just before a 200 ms pause, and a release write `would open: projects` (blog is index 1 in `NAV_LINKS`, projects is index 4). The projects link is then the front link at idle, with `data-front`, and its style transform has `translateX(0px)`. A second gesture from there: a lift on the about link (index 5, one step out), a drag, and an up-or-down release over `cancelDyPx` leave projects as the front link. The same lift followed by `pointercancel` also leaves projects as the front link. During a lift, a second pointer's `pointerdown` and `pointerup` leave `data-state="lifted"`. A `pointerdown` with `isPrimary` false on an idle pill starts no hold. A `stepDeg` slider input at idle leaves the front link as it was, with `translateX(0px)`. A `pointerdown` and a `pointerup` on a side link, then a `focus` event on it, leave the front link as it was. At idle with the defaults, the links two steps out have `pointer-events: none` in their style, and the front link does not.
   verify: `npx vitest run tests/components/nav-wheel-fixture.test.ts -t "landing"`
@@ -156,7 +177,14 @@ The owner asked for a deeper, more visible press during the hold, so the pill si
 - AC-14: `pressDepth` gives 0 at 0, 0.75 at 0.5, and 1 at 1 and above. In the fixture, with fake timers, a `pointerdown` on the blog link and `holdMs / 2` of time give the pill wrapper a `--press` value within 0.05 of 0.75. After the lift, and after a `pointerup` before the lift, `--press` is 0. The shade layer is inside the pill and has `aria-hidden="true"`.
   verify: `npx vitest run tests/lib/nav-wheel.test.ts tests/components/nav-wheel-fixture.test.ts -t "press"`
 
-Test notes: `tests/lib/nav-wheel.test.ts` has `describe` blocks named `hold`, `ring`, `spin`, `release`, `projection` and `press`. `tests/components/nav-wheel-fixture.test.ts` has `describe` blocks named `gesture`, `a11y`, `sliders`, `landing` and `press`, and uses `vi.useFakeTimers()` with `requestAnimationFrame` stubbed to timers.
+- AC-15: `moveIntent` returns `"none"` at a move of `cancelMovePx`, `"swipe"` for (12, 3) and (-12, 3), and `"cancel"` for (3, 12). In the fixture, with fake timers:
+  - From a fresh mount: a `pointerdown` on the blog link, a horizontal move of 12px after 50 ms, then `holdMs` of time give `data-state="swiping"`, not lifted, and the charge is 0.
+  - In a second gesture from a fresh mount (home in front): a `pointerdown` on the blog link, then moves to `118 - dragPx - 400` and to `118 - dragPx` (`dragPx = 3 * radiusPx * stepDeg * PI / 180`). Mid-swipe, the library link (index 3) has `data-front`. After a 200 ms pause, a release and `advance(2000)`, the pill is `idle`, library is the front link with `translateX(0px)`, and the open readout is empty. A `click` on the link right after that release has `defaultPrevented` true. After `advance(2000)`, at idle, a normal tap's `click` has it false.
+  - A `pointercancel` while swiping leaves home as the front link.
+  - Under reduced motion, a swipe release gives `data-state="idle"` at once.
+  verify: `npx vitest run tests/lib/nav-wheel.test.ts tests/components/nav-wheel-fixture.test.ts -t "swipe"`
+
+Test notes: `tests/lib/nav-wheel.test.ts` has `describe` blocks named `hold`, `ring`, `spin`, `release`, `projection`, `press` and `swipe`. `tests/components/nav-wheel-fixture.test.ts` has `describe` blocks named `gesture`, `a11y`, `sliders`, `landing`, `press` and `swipe`, and uses `vi.useFakeTimers()` with `requestAnimationFrame` stubbed to timers.
 
 ## Boundaries
 ### Always
@@ -169,12 +197,11 @@ Test notes: `tests/lib/nav-wheel.test.ts` has `describe` blocks named `hold`, `r
 - Any change to `PaperMobileNav.svelte` or to site pages other than `src/pages/ui-lab.astro`. Adding the fixture to `ui-lab.astro` is in scope.
 ### Never
 - Ship the wheel in the site nav. That is step 3.
-- Edit a `verify:` line, or an existing test, to make a check pass. The changes listed under the Revision 1, 2 and 3 "Tests" bullets are the only exceptions.
+- Edit a `verify:` line, or an existing test, to make a check pass. The changes listed under the Revision 1, 2, 3 and 4 "Tests" bullets are the only exceptions.
 - Write site copy.
 
 ## Open Questions
 - Arc cutoff. Revision 1 sets it with the `visible` slider.
 - Flick velocity. Default: the pointer velocity over the last 80 ms before `pointerup`.
 - Snap target. Default: the nearest link when the snap starts, which can pull back a little after a coast. The link nearest the predicted stop (`angle + vel / friction`) is the alternative for step 3.
-- `touch-action: pan-x` stops a vertical page scroll that starts on the pill. Accepted in the lab; step 3 records a decision.
 - Open delay. Release opens after the coast and the snap end. AC-11 asks the owner whether that delay feels right.
