@@ -93,6 +93,29 @@ const gesture: Attachment<HTMLElement> = (pill) =>
     },
   }));
 
+// The theme button works the same way as the site nav: the dark class first, then the store.
+let dark = $state(typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
+function toggleTheme() {
+  // No defaultPrevented check: a click guard left armed by a swipe must not block the toggle.
+  const next = !document.documentElement.classList.contains("dark");
+  document.documentElement.classList.toggle("dark", next);
+  dark = next;
+  try {
+    localStorage.setItem("theme", next ? "dark" : "light");
+  } catch {
+    // Storage is blocked: the theme lasts for this page only.
+  }
+}
+// Another control can change the theme; the observer keeps the button in sync.
+const syncTheme: Attachment<HTMLElement> = () => {
+  const root = document.documentElement;
+  const observer = new MutationObserver(() => {
+    dark = root.classList.contains("dark");
+  });
+  observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+};
+
 const shown = $derived(view.state === "lifted" || view.state === "settling");
 // At idle and pending the angle follows the stored front link, so a stepDeg change keeps it centred.
 // The wheel turns while lifted, settling, swiping or gliding; at rest it follows the front link.
@@ -128,7 +151,16 @@ const band = $derived(shown ? params.visible : params.idleVisible);
         class="pill flex select-none overflow-hidden rounded-full border-[1.5px] border-ink bg-paper"
         {@attach gesture}
       >
-        <span class="icon border-r border-journal-3" aria-hidden="true">◐</span>
+        <button
+          type="button"
+          class="icon theme border-r border-journal-3"
+          aria-label="Toggle dark mode"
+          aria-pressed={dark}
+          tabindex={shown ? -1 : undefined}
+          style:pointer-events={shown ? "none" : undefined}
+          onclick={toggleTheme}
+          {@attach syncTheme}
+        >{dark ? "◑" : "◐"}</button>
         <!-- The idle pill is the wheel at rest: one set of links, placed by itemPose. -->
         <div class="links relative h-[48px] min-w-0 flex-1">
           {#each NAV_LINKS as link, i (link.href)}
@@ -263,6 +295,17 @@ const band = $derived(shown ? params.visible : params.idleVisible);
     background: var(--paper);
     color: var(--color-journal-1);
     transition: opacity 160ms ease;
+  }
+  .theme {
+    padding: 0;
+    border-block: 0;
+    border-left: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .theme:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -4px;
   }
   .pill[data-state="lifted"] .icon,
   .pill[data-state="settling"] .icon {

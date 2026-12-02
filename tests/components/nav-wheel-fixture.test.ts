@@ -138,9 +138,10 @@ describe("a11y", () => {
     expect(links.some((a) => a.closest("[aria-hidden]"))).toBe(false);
     const icons = [...pill.querySelectorAll('[aria-hidden="true"]')].filter((e) => e.textContent);
     const at = (e: Element) => [...pill.querySelectorAll("*")].indexOf(e);
-    expect(icons).toHaveLength(2);
-    expect(at(icons[0])).toBeLessThan(at(links[0]));
-    expect(at(icons[1])).toBeGreaterThan(at(links[6]));
+    // Revision 6: the theme button comes before the links; only the search stand-in is hidden.
+    expect(icons).toHaveLength(1);
+    expect(at(icons[0])).toBeGreaterThan(at(links[6]));
+    expect(at(pill.querySelector("button")!)).toBeLessThan(at(links[0]));
     const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
     links[1].dispatchEvent(menu);
     expect(menu.defaultPrevented).toBe(true);
@@ -434,5 +435,89 @@ describe("snappy", () => {
     flushSync();
     expect(navigated).toEqual(["/blog/"]);
     expect(location.pathname).toBe(path);
+  });
+});
+
+describe("theme", () => {
+  afterEach(() => document.documentElement.classList.remove("dark"));
+  const button = (pill: HTMLElement) => pill.querySelector<HTMLButtonElement>("button")!;
+  const isDark = () => document.documentElement.classList.contains("dark");
+  const inert = (b: HTMLButtonElement) =>
+    b.getAttribute("tabindex") === "-1" && b.style.pointerEvents === "none";
+
+  it("toggles the dark class, the stored theme, the pressed state and the glyph", () => {
+    const { pill } = mount();
+    const b = button(pill);
+    expect(b.getAttribute("aria-label")).toBe("Toggle dark mode");
+    expect([b.getAttribute("aria-pressed"), b.textContent]).toEqual(["false", "◐"]);
+    b.click();
+    flushSync();
+    expect([isDark(), store.get("theme"), b.getAttribute("aria-pressed"), b.textContent]).toEqual([
+      true,
+      "dark",
+      "true",
+      "◑",
+    ]);
+    b.click();
+    flushSync();
+    expect([isDark(), store.get("theme"), b.getAttribute("aria-pressed"), b.textContent]).toEqual([
+      false,
+      "light",
+      "false",
+      "◐",
+    ]);
+  });
+
+  it("follows a theme change made by another control", async () => {
+    const { pill } = mount();
+    document.documentElement.classList.add("dark");
+    await Promise.resolve();
+    flushSync();
+    expect(button(pill).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("still toggles the class when localStorage throws", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    });
+    const { pill } = mount();
+    button(pill).click();
+    expect(isDark()).toBe(true);
+  });
+
+  it("starts no hold, and is inert only while lifted or settling", () => {
+    const { pill, blog, state, advance } = mount();
+    pointer(button(pill), "pointerdown", 20, 225);
+    advance(WHEEL.holdMs);
+    expect(state()).toBe("idle");
+    expect(inert(button(pill)) || button(pill).hasAttribute("tabindex")).toBe(false);
+    pointer(button(pill), "pointerup", 20, 225);
+    pointer(blog, "pointerdown", 118, 225);
+    advance(WHEEL.holdMs);
+    expect(state()).toBe("lifted");
+    expect(inert(button(pill))).toBe(true);
+    pointer(blog, "pointermove", 60, 225);
+    advance(16);
+    pointer(blog, "pointerup", 40, 225);
+    flushSync();
+    expect(state()).toBe("settling");
+    expect(inert(button(pill))).toBe(true);
+  });
+
+  it("toggles on a tap during a glide, though the click guard is still armed", () => {
+    const { pill, blog, state, advance } = mount();
+    pointer(blog, "pointerdown", 118, 225);
+    pointer(blog, "pointermove", 60, 225);
+    advance(16);
+    pointer(blog, "pointerup", 40, 225);
+    flushSync();
+    expect(state()).toBe("gliding");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    button(pill).dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(isDark()).toBe(true);
   });
 });
