@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 branch: feat/wheel-lab
 ---
 <!-- Critic (Opus, no history) accepted on 2026-12-01 after eight rounds; its non-blocking notes are folded in. The owner records approval in /gates. -->
