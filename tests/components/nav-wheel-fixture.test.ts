@@ -60,11 +60,11 @@ describe("gesture", () => {
     expect(state()).toBe("lifted");
   });
 
-  it("cancels the hold on a 12px move before holdMs", () => {
+  it("cancels the hold on a 12px vertical move before holdMs", () => {
     const { blog, state, advance } = mount();
     pointer(blog, "pointerdown", 118, 225);
     advance(100);
-    pointer(blog, "pointermove", 130, 225);
+    pointer(blog, "pointermove", 118, 237);
     advance(WHEEL.holdMs);
     expect(state()).toBe("idle");
   });
@@ -306,5 +306,74 @@ describe("press", () => {
   it("puts an aria-hidden shade inside the pill", () => {
     const { pill } = mount();
     expect(pill.querySelector(".shade")?.getAttribute("aria-hidden")).toBe("true");
+  });
+});
+
+describe("swipe", () => {
+  const dragPx = (3 * WHEEL.radiusPx * WHEEL.stepDeg * Math.PI) / 180;
+  const link = (pill: HTMLElement, href: string) =>
+    pill.querySelector<HTMLElement>(`a[href="${href}"]`)!;
+  const centred = (a: HTMLElement) =>
+    a.hasAttribute("data-front") && a.style.transform.startsWith("translateX(0px)");
+
+  it("turns a sideways move before the hold into a swipe, with no lift and no charge", () => {
+    const { pill, blog, state, advance } = mount();
+    pointer(blog, "pointerdown", 118, 225);
+    advance(50);
+    pointer(blog, "pointermove", 130, 225);
+    advance(WHEEL.holdMs);
+    expect(state()).toBe("swiping");
+    expect(Number(pill.parentElement!.style.getPropertyValue("--press"))).toBe(0);
+  });
+
+  it("lands library in the middle, opens nothing, and swallows only the release click", () => {
+    const { pill, blog, state, readout, advance } = mount();
+    pointer(blog, "pointerdown", 118, 225);
+    pointer(blog, "pointermove", 118 - dragPx - 400, 225);
+    advance(16);
+    // Mid-swipe at 3.4 steps: library is in front but 0.4 steps off centre, so the links
+    // follow the finger and do not jump to the front link.
+    pointer(blog, "pointermove", 118 - (dragPx * 3.4) / 3, 225);
+    flushSync();
+    const lib = link(pill, "/library/");
+    expect(lib.hasAttribute("data-front")).toBe(true);
+    const x = Number(/translateX\((-?[\d.e-]+)px\)/.exec(lib.style.transform)![1]);
+    expect(x).toBeLessThan(-20);
+    pointer(blog, "pointermove", 118 - dragPx, 225);
+    advance(200);
+    pointer(blog, "pointerup", 118 - dragPx, 225);
+    const guarded = new MouseEvent("click", { bubbles: true, cancelable: true });
+    blog.dispatchEvent(guarded);
+    expect(guarded.defaultPrevented).toBe(true);
+    advance(2000);
+    expect(state()).toBe("idle");
+    expect(centred(link(pill, "/library/"))).toBe(true);
+    expect(readout()).toBe("");
+    const library = link(pill, "/library/");
+    pointer(library, "pointerdown", 187, 225);
+    pointer(library, "pointerup", 187, 225);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    library.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(false);
+  });
+
+  it("restores home on a pointercancel while swiping", () => {
+    const { pill, blog, state, advance } = mount();
+    pointer(blog, "pointerdown", 118, 225);
+    pointer(blog, "pointermove", 118 - dragPx, 225);
+    pointer(blog, "pointercancel", 118 - dragPx, 225);
+    advance(100);
+    expect(state()).toBe("idle");
+    expect(centred(link(pill, "/"))).toBe(true);
+  });
+
+  it("snaps at once under reduced motion", () => {
+    reduced = true;
+    const { blog, state } = mount();
+    pointer(blog, "pointerdown", 118, 225);
+    pointer(blog, "pointermove", 118 - dragPx, 225);
+    pointer(blog, "pointerup", 118 - dragPx, 225);
+    flushSync();
+    expect(state()).toBe("idle");
   });
 });

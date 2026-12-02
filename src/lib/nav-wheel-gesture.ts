@@ -6,14 +6,14 @@ import {
   type WheelParams,
   frontIndex,
   holdCharge,
-  holdState,
+  moveIntent,
   pxToDeg,
   releaseAction,
   stepWheel,
   wheelAtRest,
 } from "./nav-wheel";
 
-export type WheelState = "idle" | "pending" | "lifted" | "settling";
+export type WheelState = "idle" | "pending" | "lifted" | "settling" | "swiping" | "gliding";
 export interface WheelView {
   state: WheelState;
   charge: number;
@@ -57,6 +57,7 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
   let before = 0; // Front index before the lift; a cancel restores it.
   let reduced = false;
   let pointerFocus = false; // Set by a pointerdown, cleared by a keydown.
+  let swipeFrom = { x: 0, angle: 0 }; // A plain swipe turns the wheel from here.
 
   const emit = (next: Partial<WheelView>) => {
     view = { ...view, ...next };
@@ -87,7 +88,8 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
     const now = Date.now();
     if (view.state === "pending") emit({ charge: holdCharge(now - start.t, p) });
     if (view.state === "lifted" || view.state === "settling") frames++;
-    if (view.state === "settling") {
+    // Settling ends in an open; gliding, after a plain swipe, only lands a link in the middle.
+    if (view.state === "settling" || view.state === "gliding") {
       const dt = Math.min(0.05, now - last > 0 ? (now - last) / 1000 : 1 / 60);
       last = now;
       stepWheel(body, dt, p);
@@ -95,8 +97,9 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
       tick(front);
       emit({ angle: body.angle, front });
       if (wheelAtRest(body, p)) {
+        const open = view.state === "settling";
         finish(front); // The angle snaps exactly to the front link.
-        o.onOpen(front);
+        if (open) o.onOpen(front);
         return;
       }
     }
@@ -119,7 +122,7 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
 
   const down = (e: PointerEvent) => {
     pointerFocus = true;
-    if (view.state === "settling") return; // Ignored, and the guard stays armed.
+    if (view.state === "settling" || view.state === "gliding") return; // The guard stays armed.
     // One pointer at a time; an undefined isPrimary (synthetic events) counts as primary.
     if (view.state !== "idle" || e.isPrimary === false) return;
     guard = false;
@@ -136,12 +139,33 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
     frame = requestAnimationFrame(loop);
   };
 
+  // A mostly sideways move before the lift: turn the pill in place, with no lift.
+  const startSwipe = (e: PointerEvent) => {
+    clearTimeout(timer);
+    pill.setPointerCapture?.(e.pointerId);
+    before = view.front;
+    swipeFrom = { x: start.x, angle: view.front * p.stepDeg };
+    samples = [];
+    emit({ state: "swiping", charge: 0 });
+    move(e);
+  };
+
   const move = (e: PointerEvent) => {
     if (e.pointerId !== pointer) return;
     if (view.state === "pending") {
       lastPos = { x: e.clientX, y: e.clientY };
-      const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
-      if (holdState(Date.now() - start.t, moved, p) === "cancelled") finish();
+      const intent = moveIntent(e.clientX - start.x, e.clientY - start.y, p);
+      if (intent === "cancel") finish();
+      if (intent === "swipe") startSwipe(e);
+    } else if (view.state === "swiping") {
+      samples = [
+        ...samples.filter((s) => Date.now() - s.t <= FLICK_WINDOW),
+        { x: e.clientX, t: Date.now() },
+      ];
+      const angle = swipeFrom.angle - pxToDeg(e.clientX - swipeFrom.x, p);
+      const front = frontIndex(angle, o.count, p);
+      tick(front);
+      emit({ angle, front });
     } else if (view.state === "lifted") {
       const now = Date.now();
       samples = [...samples.filter((s) => now - s.t <= FLICK_WINDOW), { x: e.clientX, t: now }];
@@ -155,6 +179,7 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
   const up = (e: PointerEvent) => {
     if (e.pointerId !== pointer) return;
     if (view.state === "pending") return finish(); // A normal tap; its click goes through.
+    if (view.state === "swiping") return endSwipe(e);
     if (view.state !== "lifted") return;
     guard = true;
     if (releaseAction(e.clientY - liftAt.y, p) === "cancel") return finish(before);
@@ -164,20 +189,31 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
       finish(front);
       return o.onOpen(front);
     }
+    body = { angle: view.angle, vel: flickVel(e), snapping: false };
+    last = Date.now();
+    emit({ state: "settling" });
+  };
+
+  const flickVel = (e: PointerEvent) => {
     const now = Date.now();
     samples = samples.filter((s) => now - s.t <= FLICK_WINDOW);
     const first = samples[0];
     const span = first ? (now - first.t) / 1000 : 0;
-    const vx = first && span > 0 ? (e.clientX - first.x) / span : 0;
-    body = { angle: view.angle, vel: -pxToDeg(vx, p), snapping: false };
+    return -pxToDeg(first && span > 0 ? (e.clientX - first.x) / span : 0, p);
+  };
+  // A swipe release coasts and lands a link in the middle; it opens nothing.
+  const endSwipe = (e: PointerEvent) => {
+    guard = true;
+    if (reduced) return finish(view.front);
+    body = { angle: view.angle, vel: flickVel(e), snapping: false };
     last = Date.now();
-    emit({ state: "settling" });
+    emit({ state: "gliding" });
   };
 
   const cancel = (e: PointerEvent) => {
     if (e.pointerId !== pointer) return;
     if (view.state === "pending") finish();
-    if (view.state === "lifted") finish(before);
+    if (view.state === "lifted" || view.state === "swiping") finish(before);
   };
   const click = (e: Event) => {
     if (!guard) return;
@@ -196,8 +232,8 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
   };
   // Registered at mount and not passive, so it can stop the pan before it starts.
   const touchmove = (e: TouchEvent) => {
-    if (view.state === "lifted" || (view.state === "pending" && view.charge > 0.8))
-      e.preventDefault();
+    const turning = view.state === "lifted" || view.state === "swiping";
+    if (turning || (view.state === "pending" && view.charge > 0.8)) e.preventDefault();
   };
 
   const listeners: [string, EventListener, AddEventListenerOptions?][] = [

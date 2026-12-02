@@ -5,6 +5,7 @@ import {
   holdCharge,
   holdState,
   itemPose,
+  moveIntent,
   pressDepth,
   pxToDeg,
   releaseAction,
@@ -146,5 +147,14 @@ describe("press", () => {
     expect(pressDepth(0.5)).toBe(0.75);
     expect(pressDepth(1)).toBe(1);
     expect(pressDepth(2)).toBe(1);
+  });
+});
+
+describe("swipe", () => {
+  it("tells a swipe from a cancel once the move passes cancelMovePx", () => {
+    expect(moveIntent(WHEEL.cancelMovePx, 0, WHEEL)).toBe("none");
+    expect(moveIntent(12, 3, WHEEL)).toBe("swipe");
+    expect(moveIntent(-12, 3, WHEEL)).toBe("swipe");
+    expect(moveIntent(3, 12, WHEEL)).toBe("cancel");
   });
 });

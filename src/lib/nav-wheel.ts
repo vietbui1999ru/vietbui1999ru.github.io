@@ -68,6 +68,16 @@ export function pressDepth(charge: number): number {
   return 1 - (1 - c) ** 2;
 }
 
+/** What a move before the lift means: nothing yet, a sideways swipe, or a cancel. */
+export function moveIntent(
+  dx: number,
+  dy: number,
+  p: WheelParams = WHEEL,
+): "none" | "swipe" | "cancel" {
+  if (Math.hypot(dx, dy) <= p.cancelMovePx) return "none";
+  return Math.abs(dx) > Math.abs(dy) ? "swipe" : "cancel";
+}
+
 export function holdState(
   elapsedMs: number,
   movedPx: number,

@@ -81,7 +81,9 @@ const gesture: Attachment<HTMLElement> = (pill) =>
 
 const shown = $derived(view.state === "lifted" || view.state === "settling");
 // At idle and pending the angle follows the stored front link, so a stepDeg change keeps it centred.
-const angle = $derived(shown ? view.angle : view.front * params.stepDeg);
+// The wheel turns while lifted, settling, swiping or gliding; at rest it follows the front link.
+const turning = $derived(view.state !== "idle" && view.state !== "pending");
+const angle = $derived(turning ? view.angle : view.front * params.stepDeg);
 // The hold press: 0 outside pending, an ease-out of the charge during it.
 const press = $derived(view.state === "pending" ? pressDepth(view.charge) : 0);
 const band = $derived(shown ? params.visible : params.idleVisible);
@@ -89,7 +91,7 @@ const band = $derived(shown ? params.visible : params.idleVisible);
 
 <section class="page-container py-section" data-ui-lab="nav-wheel">
   <h2 class="mb-2 font-mono text-step--1 tracking-wider text-ink">nav wheel (#59)</h2>
-  <p class="mb-4 font-mono text-xs text-journal-1">hold a link, then drag sideways. drag up or down to cancel.</p>
+  <p class="mb-4 font-mono text-xs text-journal-1">swipe to turn the links; tap to open. hold, then drag, to open on release.</p>
   {#if reduced}<p class="mb-4 font-mono text-xs text-journal-1">reduced motion: the wheel moves without animation.</p>{/if}
 
   <div data-wheel-stage class="stage relative mx-auto h-[300px] max-w-[375px]">
@@ -285,6 +287,12 @@ const band = $derived(shown ? params.visible : params.idleVisible);
   }
   .item.front {
     background: var(--butter);
+  }
+  /* A swipe leaves pending with no spring, so the press does not bounce. */
+  .pill-wrap:is([data-state="swiping"], [data-state="gliding"]),
+  .pill:is([data-state="swiping"], [data-state="gliding"]),
+  .pill:is([data-state="swiping"], [data-state="gliding"]) .shade {
+    transition: none;
   }
   @media (prefers-reduced-motion: reduce) {
     .backdrop,
