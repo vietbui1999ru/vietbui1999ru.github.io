@@ -444,6 +444,9 @@ describe("theme", () => {
   const isDark = () => document.documentElement.classList.contains("dark");
   const inert = (b: HTMLButtonElement) =>
     b.getAttribute("tabindex") === "-1" && b.style.pointerEvents === "none";
+  // At idle the button has neither: no tabindex and no inline pointer-events.
+  const active = (b: HTMLButtonElement) =>
+    !b.hasAttribute("tabindex") && b.style.pointerEvents === "";
 
   it("toggles the dark class, the stored theme, the pressed state and the glyph", () => {
     const { pill } = mount();
@@ -493,7 +496,7 @@ describe("theme", () => {
     pointer(button(pill), "pointerdown", 20, 225);
     advance(WHEEL.holdMs);
     expect(state()).toBe("idle");
-    expect(inert(button(pill)) || button(pill).hasAttribute("tabindex")).toBe(false);
+    expect(active(button(pill))).toBe(true);
     pointer(button(pill), "pointerup", 20, 225);
     pointer(blog, "pointerdown", 118, 225);
     advance(WHEEL.holdMs);
@@ -505,6 +508,9 @@ describe("theme", () => {
     flushSync();
     expect(state()).toBe("settling");
     expect(inert(button(pill))).toBe(true);
+    advance(5000);
+    expect(state()).toBe("idle");
+    expect(active(button(pill))).toBe(true);
   });
 
   it("toggles on a tap during a glide, though the click guard is still armed", () => {
