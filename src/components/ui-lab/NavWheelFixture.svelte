@@ -289,8 +289,11 @@ const band = $derived(shown ? params.visible : params.idleVisible);
   @media (prefers-reduced-motion: reduce) {
     .backdrop,
     .pill-wrap,
+    .pill-wrap[data-state="pending"],
     .pill,
+    .pill[data-state="pending"],
     .shade,
+    .pill[data-state="pending"] .shade,
     .shadow,
     .icon,
     .pill[data-state="idle"] .item {
