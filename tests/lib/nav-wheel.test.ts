@@ -5,6 +5,7 @@ import {
   holdCharge,
   holdState,
   itemPose,
+  pressDepth,
   pxToDeg,
   releaseAction,
   stepWheel,
@@ -136,5 +137,14 @@ describe("projection", () => {
     const idle = (i: number) => itemPose(i, 0, 7, WHEEL, WHEEL.idleVisible);
     for (const i of [1, 6]) expect(idle(i).opacity).toBe(1);
     for (const i of [2, 5]) expect(idle(i).opacity).toBe(0);
+  });
+});
+
+describe("press", () => {
+  it("eases the press depth out and clamps it", () => {
+    expect(pressDepth(0)).toBe(0);
+    expect(pressDepth(0.5)).toBe(0.75);
+    expect(pressDepth(1)).toBe(1);
+    expect(pressDepth(2)).toBe(1);
   });
 });

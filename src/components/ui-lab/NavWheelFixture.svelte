@@ -2,7 +2,7 @@
 import { untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { NAV_LINKS } from "../../data/navLinks";
-import { WHEEL, itemPose, type WheelParams } from "../../lib/nav-wheel";
+import { WHEEL, itemPose, pressDepth, type WheelParams } from "../../lib/nav-wheel";
 import { installWheelGesture, type WheelView } from "../../lib/nav-wheel-gesture";
 
 // /ui-lab prototype of the wheel navbar (#59 step 2). A held pill lifts and its links turn
@@ -23,6 +23,9 @@ const RANGES: [keyof WheelParams, number, number, number][] = [
   ["cancelDyPx", 24, 120, 4],
   ["liftPx", 0, 48, 2],
   ["liftScale", 1, 1.15, 0.01],
+  ["sinkPx", 0, 6, 0.5],
+  ["pressScale", 0.9, 1, 0.01],
+  ["pressShade", 0, 0.3, 0.01],
 ];
 
 function load(): WheelParams {
@@ -79,6 +82,8 @@ const gesture: Attachment<HTMLElement> = (pill) =>
 const shown = $derived(view.state === "lifted" || view.state === "settling");
 // At idle and pending the angle follows the stored front link, so a stepDeg change keeps it centred.
 const angle = $derived(shown ? view.angle : view.front * params.stepDeg);
+// The hold press: 0 outside pending, an ease-out of the charge during it.
+const press = $derived(view.state === "pending" ? pressDepth(view.charge) : 0);
 const band = $derived(shown ? params.visible : params.idleVisible);
 </script>
 
@@ -95,6 +100,10 @@ const band = $derived(shown ? params.visible : params.idleVisible);
       style:--lift="{params.liftPx}px"
       style:--scale={params.liftScale}
       style:--tilt="{params.tiltDeg}deg"
+      style:--press={press}
+      style:--sink="{params.sinkPx}px"
+      style:--press-scale={params.pressScale}
+      style:--press-shade={params.pressShade}
     >
       <div class="shadow"></div>
       <div
@@ -121,6 +130,7 @@ const band = $derived(shown ? params.visible : params.idleVisible);
           {/each}
         </div>
         <span class="icon border-l border-journal-3" aria-hidden="true">⌕</span>
+        <span class="shade" aria-hidden="true"></span>
         <svg class="charge" aria-hidden="true">
           <rect x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="24" pathLength="1" style:stroke-dashoffset={1 - view.charge} />
         </svg>
@@ -173,16 +183,20 @@ const band = $derived(shown ? params.visible : params.idleVisible);
     position: absolute;
     inset-inline: 12px;
     bottom: 40px;
-    transform: perspective(800px) rotateX(0deg) translateY(0) scale(1);
+    transform: perspective(800px) rotateX(0deg) translate(0, 0) scale(1);
     transition: transform 260ms var(--ease);
   }
   .pill-wrap[data-state="pending"] {
-    transform: perspective(800px) rotateX(0deg) translateY(1px) scale(1);
+    /* The pill and its shadow shrink together; the pill alone sinks onto the shadow. */
+    transform: perspective(800px) rotateX(0deg) translate(0, 0)
+      scale(calc(1 - var(--press) * (1 - var(--press-scale))));
+    transition: transform 80ms linear;
   }
   /* The lifted pill tilts with the ring: a positive tilt moves its top edge away. */
   .pill-wrap[data-state="lifted"],
   .pill-wrap[data-state="settling"] {
-    transform: perspective(800px) rotateX(var(--tilt)) translateY(calc(-1 * var(--lift))) scale(var(--scale));
+    transform: perspective(800px) rotateX(var(--tilt)) translate(0, calc(-1 * var(--lift)))
+      scale(var(--scale));
   }
   .shadow {
     position: absolute;
@@ -200,6 +214,25 @@ const band = $derived(shown ? params.visible : params.idleVisible);
     position: relative;
     touch-action: pan-y;
     -webkit-touch-callout: none;
+    transform: translate(0, 0);
+    transition: transform 260ms var(--ease);
+  }
+  .pill[data-state="pending"] {
+    transform: translate(calc(var(--press) * var(--sink)), calc(var(--press) * var(--sink)));
+    transition: transform 80ms linear;
+  }
+  /* A fixed dark shade, so the press darkens the pill in both themes. */
+  .shade {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: #000;
+    opacity: calc(var(--press) * var(--press-shade));
+    pointer-events: none;
+    transition: opacity 260ms var(--ease);
+  }
+  .pill[data-state="pending"] .shade {
+    transition: opacity 80ms linear;
   }
   /* 40px icon cells on both sides keep the links area centred on the pill. They sit
      above the links with the paper background, so a link that slides under is covered. */
@@ -220,6 +253,7 @@ const band = $derived(shown ? params.visible : params.idleVisible);
     opacity: 0;
   }
   .charge {
+    z-index: 3;
     position: absolute;
     inset: 0;
     width: 100%;
@@ -255,10 +289,20 @@ const band = $derived(shown ? params.visible : params.idleVisible);
   @media (prefers-reduced-motion: reduce) {
     .backdrop,
     .pill-wrap,
+    .pill,
+    .shade,
     .shadow,
     .icon,
     .pill[data-state="idle"] .item {
       transition: none;
+    }
+    /* No sink and no shrink under reduced motion; the shade and the charge line stay. */
+    .pill,
+    .pill[data-state="pending"] {
+      transform: none;
+    }
+    .pill-wrap[data-state="pending"] {
+      transform: perspective(800px) rotateX(0deg) translate(0, 0) scale(1);
     }
   }
 </style>

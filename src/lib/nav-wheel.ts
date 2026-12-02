@@ -35,6 +35,12 @@ export const WHEEL = {
   liftPx: 24,
   /** How much the pill grows when it lifts. */
   liftScale: 1.04,
+  /** How far the pressed pill moves onto its shadow, in px. */
+  sinkPx: 2,
+  /** How much the pressed pill shrinks. */
+  pressScale: 0.96,
+  /** Opacity of the dark shade at full press. */
+  pressShade: 0.12,
 };
 export type WheelParams = typeof WHEEL;
 
@@ -54,6 +60,12 @@ export const PERSPECTIVE = 600;
 
 export function holdCharge(elapsedMs: number, p: WheelParams = WHEEL): number {
   return Math.min(1, elapsedMs / p.holdMs);
+}
+
+/** Press depth during the hold: an ease-out of the charge, so the press shows early. */
+export function pressDepth(charge: number): number {
+  const c = Math.min(1, Math.max(0, charge));
+  return 1 - (1 - c) ** 2;
 }
 
 export function holdState(

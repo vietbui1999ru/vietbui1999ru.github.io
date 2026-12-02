@@ -283,3 +283,28 @@ describe("landing", () => {
     expect(link(pill, "/").style.pointerEvents).toBe("");
   });
 });
+
+describe("press", () => {
+  it("presses the pill during the hold, and releases it at the lift or a tap", () => {
+    const { pill, blog, advance } = mount();
+    const press = () => Number(pill.parentElement!.style.getPropertyValue("--press"));
+    pointer(blog, "pointerdown", 118, 225);
+    advance(WHEEL.holdMs / 2);
+    expect(Math.abs(press() - 0.75)).toBeLessThan(0.05);
+    advance(WHEEL.holdMs / 2);
+    expect(press()).toBe(0);
+    pointer(blog, "pointercancel", 118, 225);
+    advance(100);
+    pointer(blog, "pointerdown", 118, 225);
+    advance(100);
+    expect(press()).toBeGreaterThan(0);
+    pointer(blog, "pointerup", 118, 225);
+    advance(16);
+    expect(press()).toBe(0);
+  });
+
+  it("puts an aria-hidden shade inside the pill", () => {
+    const { pill } = mount();
+    expect(pill.querySelector(".shade")?.getAttribute("aria-hidden")).toBe("true");
+  });
+});
