@@ -58,7 +58,3 @@ docs/style-guides/
 
 # pi-lens probe scratch directory (local tooling output)
 .pi-lens-probe-home/
-
-# Shell startup files created in the repo root by tooling
-/.bash_profile
-/.bashrc
