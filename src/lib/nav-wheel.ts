@@ -164,6 +164,34 @@ export function restIndex(
   return frontIndex(restAngle(angle, vel, p), count, p);
 }
 
+/**
+ * Release on the lifted ring, which has `count` slots (the last one is the ink item).
+ * `open` is the slot to open; `target` is the unwrapped angle the wheel settles on.
+ */
+export function liftedRelease(
+  angle: number,
+  vel: number,
+  before: number,
+  count: number,
+  p: WheelParams = WHEEL,
+): { open: number; target: number } {
+  const wrap = (n: number) => ((n % count) + count) % count;
+  const ink = count - 1;
+  let slot = Math.round(restAngle(angle, vel, p) / p.stepDeg);
+  let open = wrap(slot);
+  if (open === ink && Math.abs(vel) > p.snapSpeed) {
+    slot += Math.sign(vel);
+    open = wrap(slot);
+  } else if (open === ink) {
+    // Slow rest on the ink item: settle back on the link the gesture started from.
+    const k = Math.round((slot - before) / count);
+    const near = [k - 1, k, k + 1].map((j) => before + count * j);
+    const best = near.reduce((a, b) => (Math.abs(b - slot) < Math.abs(a - slot) ? b : a));
+    return { open, target: best * p.stepDeg };
+  }
+  return { open, target: slot * p.stepDeg };
+}
+
 export function releaseAction(dyPx: number, p: WheelParams = WHEEL): "open" | "cancel" {
   return Math.abs(dyPx) > p.cancelDyPx ? "cancel" : "open";
 }
