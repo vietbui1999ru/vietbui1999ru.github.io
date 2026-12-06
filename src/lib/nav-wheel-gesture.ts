@@ -6,6 +6,7 @@ import {
   type WheelParams,
   frontIndex,
   holdCharge,
+  liftedRelease,
   moveIntent,
   pxToDeg,
   releaseAction,
@@ -24,6 +25,8 @@ export interface WheelView {
 }
 export interface WheelGestureOptions {
   count: number;
+  /** Slots on the lifted ring: the links plus the ink item. Defaults to `count`. */
+  liftedCount?: number;
   params: () => WheelParams;
   haptics: () => boolean;
   onView: (view: WheelView) => void;
@@ -59,6 +62,10 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
   let reduced = false;
   let pointerFocus = false; // Set by a pointerdown, cleared by a keydown.
   let swipeFrom = { x: 0, angle: 0 }; // A plain swipe turns the wheel from here.
+  const ringSlots = o.liftedCount ?? o.count;
+  const ink = ringSlots > o.count ? ringSlots - 1 : -1; // The ink slot, when there is one.
+  // The ring has the extra ink slot only while lifted or settling.
+  const slots = () => (view.state === "lifted" || view.state === "settling" ? ringSlots : o.count);
 
   const emit = (next: Partial<WheelView>) => {
     view = { ...view, ...next };
@@ -94,7 +101,7 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
       const dt = Math.min(0.05, now - last > 0 ? (now - last) / 1000 : 1 / 60);
       last = now;
       stepWheel(body, dt, p);
-      const front = frontIndex(body.angle, o.count, p);
+      const front = frontIndex(body.angle, slots(), p);
       tick(front);
       emit({ angle: body.angle, front });
       if (wheelAtRest(body, p)) {
@@ -170,7 +177,7 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
       const now = Date.now();
       samples = [...samples.filter((s) => now - s.t <= FLICK_WINDOW), { x: e.clientX, t: now }];
       const angle = liftAt.angle - pxToDeg(e.clientX - liftAt.x, p);
-      const front = frontIndex(angle, o.count, p);
+      const front = frontIndex(angle, slots(), p);
       tick(front);
       emit({ angle, front });
     }
@@ -185,15 +192,19 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
     if (releaseAction(e.clientY - liftAt.y, p) === "cancel") return finish(before);
     if (reduced) {
       // No coast and no snap animation: open the front link at once.
-      const front = view.front;
-      finish(front);
-      return o.onOpen(front);
+      // The ink item in front opens itself; the pill returns to the link it started on.
+      const open = view.front;
+      finish(open === ink ? before : open);
+      return o.onOpen(open);
     }
-    body = release(e);
+    const vel = flickVel(e);
+    const { open, target } =
+      ink < 0 ? plainRelease(vel) : liftedRelease(view.angle, vel, before, ringSlots, p);
+    body = { angle: view.angle, vel, snapping: false, target };
     last = Date.now();
     emit({ state: "settling" });
-    // Open at release the link the wheel will rest on; the settle plays on.
-    o.onOpen(frontIndex(body.target!, o.count, p));
+    // Open at release the slot the wheel will rest on; the settle plays on.
+    o.onOpen(open);
   };
 
   const flickVel = (e: PointerEvent) => {
@@ -202,6 +213,11 @@ export function installWheelGesture(pill: HTMLElement, o: WheelGestureOptions): 
     const first = samples[0];
     const span = first ? (now - first.t) / 1000 : 0;
     return -pxToDeg(first && span > 0 ? (e.clientX - first.x) / span : 0, p);
+  };
+  // With no ink slot the ring rests on the nearest link and opens it.
+  const plainRelease = (vel: number) => {
+    const target = Math.round(restAngle(view.angle, vel, p) / p.stepDeg) * p.stepDeg;
+    return { open: frontIndex(target, o.count, p), target };
   };
   // The released body, pinned to the link where today's physics would rest.
   const release = (e: PointerEvent): WheelBody => {
