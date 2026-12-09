@@ -138,9 +138,12 @@ describe("a11y", () => {
     expect(links.some((a) => a.closest("[aria-hidden]"))).toBe(false);
     const icons = [...pill.querySelectorAll('[aria-hidden="true"]')].filter((e) => e.textContent);
     const at = (e: Element) => [...pill.querySelectorAll("*")].indexOf(e);
-    // Revision 6: the theme button comes before the links; only the search stand-in is hidden.
-    expect(icons).toHaveLength(1);
+    // Revision 6 and 7: the theme button comes before the links; the ink item and then the
+    // search stand-in are hidden, after the links.
+    expect(icons).toHaveLength(2);
+    expect(icons[0].hasAttribute("data-wheel-ink")).toBe(true);
     expect(at(icons[0])).toBeGreaterThan(at(links[6]));
+    expect(at(icons[1])).toBeGreaterThan(at(icons[0]));
     expect(at(pill.querySelector("button")!)).toBeLessThan(at(links[0]));
     const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
     links[1].dispatchEvent(menu);
@@ -407,7 +410,10 @@ describe("snappy", () => {
     pointer(blog, "pointermove", 118 - dragPx, 225);
     pointer(blog, "pointerup", 118 - dragPx, 225);
     flushSync();
-    const rest = NAV_LINKS[restIndex(4 * STEP, (3 * STEP) / 0.016, 7, WHEEL)];
+    // Revision 7: the lifted ring has 8 slots. The flick rests on the ink slot (7), and the
+    // coast skip lands it one step further, on home.
+    expect(restIndex(4 * STEP, (3 * STEP) / 0.016, 8, WHEEL)).toBe(7);
+    const rest = NAV_LINKS[0];
     expect(readout()).toBe(`would open: ${rest.label}`);
     advance(2000);
     expect(pill.querySelector(`a[href="${rest.href}"]`)!.hasAttribute("data-front")).toBe(true);
@@ -525,5 +531,117 @@ describe("theme", () => {
     button(pill).dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true);
     expect(isDark()).toBe(true);
+  });
+});
+
+describe("ink slot", () => {
+  const root = document.documentElement;
+  const oneStep = (WHEEL.radiusPx * WHEEL.stepDeg * Math.PI) / 180;
+  const inkItem = (pill: HTMLElement) => pill.querySelector<HTMLElement>("[data-wheel-ink]")!;
+  const home = (pill: HTMLElement) => pill.querySelector<HTMLElement>('a[href="/"]')!;
+  const centred = (a: HTMLElement) =>
+    a.hasAttribute("data-front") && a.style.transform.startsWith("translateX(0px)");
+  beforeEach(() => {
+    prefetched.length = 0;
+    navigated.length = 0;
+  });
+  afterEach(() => root.classList.remove("ink-ambient-disabled"));
+
+  // A lift on home, one step to the right (the ink slot), a pause, then a release at `y`.
+  function liftAndRelease(m: ReturnType<typeof mount>, y = 225) {
+    pointer(home(m.pill), "pointerdown", 160, 225);
+    m.advance(WHEEL.holdMs);
+    pointer(home(m.pill), "pointermove", 160 + oneStep, 225);
+    m.advance(200);
+    pointer(home(m.pill), "pointerup", 160 + oneStep, y);
+    flushSync();
+  }
+
+  it("hides the ink item at idle and shows it one step out once lifted", () => {
+    const m = mount();
+    const ink = inkItem(m.pill);
+    expect(ink.getAttribute("aria-hidden")).toBe("true");
+    expect(ink.style.opacity).toBe("0");
+    expect(ink.style.pointerEvents).toBe("none");
+    expect(ink.textContent).toBe("ink ✎");
+    pointer(home(m.pill), "pointerdown", 160, 225);
+    m.advance(WHEEL.holdMs);
+    expect(Number(ink.style.opacity)).toBeGreaterThan(0);
+  });
+
+  it("toggles the ink animation on a slow release on it, and returns to home", () => {
+    const m = mount();
+    const events: unknown[] = [];
+    const listen = (e: Event) => events.push((e as CustomEvent).detail);
+    window.addEventListener("ink-ambient-change", listen);
+    m.container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[1].click();
+    flushSync();
+    liftAndRelease(m);
+    window.removeEventListener("ink-ambient-change", listen);
+    expect(root.classList.contains("ink-ambient-disabled")).toBe(true);
+    expect(store.get("ink-ambient")).toBe("off");
+    expect(events).toEqual([{ enabled: false }]);
+    expect(m.readout()).toBe("ink: off");
+    expect(navigated).toEqual([]);
+    expect(prefetched).toEqual(["/"]);
+    m.advance(2000);
+    expect(m.state()).toBe("idle");
+    expect(centred(home(m.pill))).toBe(true);
+    expect(inkItem(m.pill).style.opacity).toBe("0");
+  });
+
+  it("toggles nothing on a release over cancelDyPx", () => {
+    const m = mount();
+    liftAndRelease(m, 225 - 80);
+    expect(root.classList.contains("ink-ambient-disabled")).toBe(false);
+    expect(store.has("ink-ambient")).toBe(false);
+  });
+
+  it("never shows the ink item on a plain swipe, and lands link 6", () => {
+    const m = mount();
+    const ink = inkItem(m.pill);
+    pointer(home(m.pill), "pointerdown", 160, 225);
+    pointer(home(m.pill), "pointermove", 160 + oneStep, 225);
+    flushSync();
+    expect(ink.style.opacity).toBe("0");
+    m.advance(200);
+    pointer(home(m.pill), "pointerup", 160 + oneStep, 225);
+    flushSync();
+    expect(m.state()).toBe("gliding");
+    expect(ink.style.opacity).toBe("0");
+    m.advance(2000);
+    expect(m.state()).toBe("idle");
+    const last = m.pill.querySelector<HTMLElement>(`a[href="${NAV_LINKS[6].href}"]`)!;
+    expect(centred(last)).toBe(true);
+    expect(root.classList.contains("ink-ambient-disabled")).toBe(false);
+  });
+
+  it("toggles at once under reduced motion and returns to home", () => {
+    reduced = true;
+    const m = mount();
+    liftAndRelease(m);
+    expect(root.classList.contains("ink-ambient-disabled")).toBe(true);
+    expect(m.state()).toBe("idle");
+    expect(centred(home(m.pill))).toBe(true);
+  });
+
+  it("still toggles the class when localStorage throws", () => {
+    const m = mount();
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    });
+    liftAndRelease(m);
+    expect(root.classList.contains("ink-ambient-disabled")).toBe(true);
+  });
+
+  it("follows another control that turns the ink animation off", async () => {
+    const m = mount();
+    root.classList.add("ink-ambient-disabled");
+    await Promise.resolve();
+    flushSync();
+    expect(inkItem(m.pill).textContent).toBe("ink ○");
   });
 });
