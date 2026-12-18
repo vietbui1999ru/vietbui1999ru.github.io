@@ -68,6 +68,9 @@ function copy() {
   navigator.clipboard?.writeText(copied).catch(() => {});
 }
 
+// The lifted ring has one more slot than the pill has links: the ink toggle, last.
+const INK_SLOT = NAV_LINKS.length;
+
 const warmed = new SvelteSet<string>();
 function warm(href: string) {
   if (warmed.has(href)) return;
@@ -79,14 +82,18 @@ function warm(href: string) {
 const gesture: Attachment<HTMLElement> = (pill) =>
   untrack(() => installWheelGesture(pill, {
     count: NAV_LINKS.length,
+    liftedCount: INK_SLOT + 1,
     params: () => $state.snapshot(params),
     haptics: () => haptics,
     onView: (next) => {
       // Prefetch each link that turns to the front, once per page view.
-      if (next.state !== "idle" && next.state !== "pending") warm(NAV_LINKS[next.front].href);
+      // The ink slot has no href, so it is never prefetched.
+      const turned = next.state !== "idle" && next.state !== "pending";
+      if (turned && next.front < INK_SLOT) warm(NAV_LINKS[next.front].href);
       view = next;
     },
     onOpen: (index) => {
+      if (index === INK_SLOT) return toggleInk();
       const link = NAV_LINKS[index];
       if (navigate) go(link.href);
       else opened = `would open: ${link.label}`;
@@ -106,11 +113,26 @@ function toggleTheme() {
     // Storage is blocked: the theme lasts for this page only.
   }
 }
-// Another control can change the theme; the observer keeps the button in sync.
+// The ink animation toggle works the same way as the site nav: the class, the store, the event.
+let inkOff = $state(typeof document !== "undefined" && document.documentElement.classList.contains("ink-ambient-disabled"));
+function toggleInk() {
+  const disabled = !document.documentElement.classList.contains("ink-ambient-disabled");
+  document.documentElement.classList.toggle("ink-ambient-disabled", disabled);
+  inkOff = disabled;
+  try {
+    localStorage.setItem("ink-ambient", disabled ? "off" : "on");
+  } catch {
+    // Storage is blocked: the setting lasts for this page only.
+  }
+  window.dispatchEvent(new CustomEvent("ink-ambient-change", { detail: { enabled: !disabled } }));
+  opened = `ink: ${disabled ? "off" : "on"}`;
+}
+// Another control can change the theme or the ink; the observer keeps the pill in sync.
 const syncTheme: Attachment<HTMLElement> = () => {
   const root = document.documentElement;
   const observer = new MutationObserver(() => {
     dark = root.classList.contains("dark");
+    inkOff = root.classList.contains("ink-ambient-disabled");
   });
   observer.observe(root, { attributes: true, attributeFilter: ["class"] });
   return () => observer.disconnect();
@@ -124,6 +146,9 @@ const angle = $derived(turning ? view.angle : view.front * params.stepDeg);
 // The hold press: 0 outside pending, an ease-out of the charge during it.
 const press = $derived(view.state === "pending" ? pressDepth(view.charge) : 0);
 const band = $derived(shown ? params.visible : params.idleVisible);
+// While lifted the ring has the extra ink slot, so every link is placed over one more slot.
+const slots = $derived(shown ? INK_SLOT + 1 : INK_SLOT);
+const inkPose = $derived(itemPose(INK_SLOT, angle, slots, params, band));
 </script>
 
 <section class="page-container py-section" data-ui-lab="nav-wheel">
@@ -164,7 +189,7 @@ const band = $derived(shown ? params.visible : params.idleVisible);
         <!-- The idle pill is the wheel at rest: one set of links, placed by itemPose. -->
         <div class="links relative h-[48px] min-w-0 flex-1">
           {#each NAV_LINKS as link, i (link.href)}
-            {@const pose = itemPose(i, angle, NAV_LINKS.length, params, band)}
+            {@const pose = itemPose(i, angle, slots, params, band)}
             <a
               href={link.href}
               draggable="false"
@@ -176,6 +201,16 @@ const band = $derived(shown ? params.visible : params.idleVisible);
               style:transform="translateX({pose.x}px) scale({pose.scaleX}, {pose.scale})"
             >{link.label}</a>
           {/each}
+          <span
+            data-wheel-ink
+            aria-hidden="true"
+            class="item font-mono uppercase"
+            class:front={view.front === INK_SLOT}
+            data-front={view.front === INK_SLOT ? "" : undefined}
+            style:opacity={shown ? inkPose.opacity : 0}
+            style:pointer-events="none"
+            style:transform="translateX({inkPose.x}px) scale({inkPose.scaleX}, {inkPose.scale})"
+          >{inkOff ? "ink ○" : "ink ✎"}</span>
         </div>
         <span class="icon border-l border-journal-3" aria-hidden="true">⌕</span>
         <span class="shade" aria-hidden="true"></span>
@@ -188,7 +223,7 @@ const band = $derived(shown ? params.visible : params.idleVisible);
 
   <dl class="mx-auto mt-4 grid max-w-[375px] grid-cols-[8ch_1fr] gap-x-3 font-mono text-xs text-ink">
     <dt class="text-journal-1">state</dt><dd>{view.state}</dd>
-    <dt class="text-journal-1">front</dt><dd>{NAV_LINKS[view.front].label}</dd>
+    <dt class="text-journal-1">front</dt><dd>{view.front === INK_SLOT ? "ink" : NAV_LINKS[view.front].label}</dd>
     <dt class="text-journal-1">fps</dt><dd>{view.fps || "-"}</dd>
     <dt class="text-journal-1">open</dt><dd data-wheel-open>{opened}</dd>
   </dl>

@@ -5,6 +5,7 @@ import {
   holdCharge,
   holdState,
   itemPose,
+  liftedRelease,
   moveIntent,
   pressDepth,
   restAngle,
@@ -176,5 +177,27 @@ describe("snappy", () => {
     }
     expect(wheelAtRest(body, WHEEL)).toBe(true);
     expect(body.angle).toBeCloseTo(3 * STEP, 0);
+  });
+});
+
+describe("ink slot", () => {
+  const s = WHEEL.stepDeg;
+  const v = (3 * s) / 0.016;
+  const check = (got: { open: number; target: number }, open: number, target: number) => {
+    expect(got.open).toBe(open);
+    expect(Math.abs(got.target - target)).toBeLessThan(1e-9);
+  };
+  it("opens the slot where a slow release rests", () => {
+    check(liftedRelease(4 * s, 0, 0, 8, WHEEL), 4, 4 * s);
+  });
+  it("returns to the start link after a slow rest on the ink slot", () => {
+    check(liftedRelease(-s, 0, 0, 8, WHEEL), 7, 0);
+  });
+  it("skips the ink slot after a coast, in both directions", () => {
+    check(liftedRelease(4 * s, v, 0, 8, WHEEL), 0, 48 * s);
+    check(liftedRelease(2 * s, -v, 0, 8, WHEEL), 6, -42 * s);
+  });
+  it("picks the smaller angle on a tie", () => {
+    check(liftedRelease(7 * s, 0, 3, 8, WHEEL), 7, 3 * s);
   });
 });
