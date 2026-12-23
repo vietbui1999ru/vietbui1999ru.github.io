@@ -149,11 +149,22 @@ function updateObject(world: World, object: InkObject, dt: number, now: number):
           world.config.flockRadius,
         )
       : object.beingHunted && !settling && world.flockByTargetPredatorId.has(object.id)
-        ? predatorFleeAcceleration(object, world.flockByTargetPredatorId.get(object.id)!, maxAccel, now)
+        ? predatorFleeAcceleration(
+            object,
+            world.flockByTargetPredatorId.get(object.id)!,
+            maxAccel,
+            now,
+          )
         : target && !settling
           ? object.role === "predator"
             ? predatorAcceleration(object, target, maxAccel, now)
-            : preyAcceleration(object, target, maxAccel, now, nearbyPredatorWobbleMultiplier(object, objects))
+            : preyAcceleration(
+                object,
+                target,
+                maxAccel,
+                now,
+                nearbyPredatorWobbleMultiplier(object, objects),
+              )
           : idleAcceleration(object, world.activeAnchor, isUnsafe, now);
 
   if (object.motionBlend) {
@@ -174,7 +185,10 @@ function updateObject(world: World, object: InkObject, dt: number, now: number):
   acceleration.y += repulsion.y;
 
   if (world.activeAnchor && object.unsafeElapsed > TRAPPED_ESCAPE_SECONDS) {
-    acceleration = scaleVector(normalize(subtract(world.activeAnchor, object.position)), TRAPPED_ESCAPE_ACCELERATION);
+    acceleration = scaleVector(
+      normalize(subtract(world.activeAnchor, object.position)),
+      TRAPPED_ESCAPE_ACCELERATION,
+    );
   }
 
   object.lastAcceleration = { x: acceleration.x, y: acceleration.y };
@@ -196,7 +210,8 @@ function updateObject(world: World, object: InkObject, dt: number, now: number):
             )
           : object.chaseSpeed
         : 155 - (155 - 115) * massT;
-  const speedScale = object.role === "predator" ? world.config.predatorSpeedScale : world.config.preySpeedScale;
+  const speedScale =
+    object.role === "predator" ? world.config.predatorSpeedScale : world.config.preySpeedScale;
   object.velocity = limit(object.velocity, maxSpeed * speedScale);
   object.scale.x += (1 - object.scale.x) * Math.min(1, dt * 5);
   object.scale.y += (1 - object.scale.y) * Math.min(1, dt * 5);
@@ -285,11 +300,21 @@ export const populationEvents: Rule = (world, frame) => {
     world.population.predator += LV_CATCH_PREDATOR_BOOST * catches.winnerIds.size;
   }
   if (catches.destroyedPreyIds.size > 0) {
-    world.population.prey = Math.max(0.05, world.population.prey - LV_CATCH_PREY_DECAY * catches.destroyedPreyIds.size);
+    world.population.prey = Math.max(
+      0.05,
+      world.population.prey - LV_CATCH_PREY_DECAY * catches.destroyedPreyIds.size,
+    );
   }
   for (const object of world.objects) {
-    if (object.role === "predator" && object.vanishElapsed !== null && !frame.wasVanishing.has(object.id)) {
-      world.population.predator = Math.max(0.05, world.population.predator - LV_PREDATOR_DEATH_DECAY);
+    if (
+      object.role === "predator" &&
+      object.vanishElapsed !== null &&
+      !frame.wasVanishing.has(object.id)
+    ) {
+      world.population.predator = Math.max(
+        0.05,
+        world.population.predator - LV_PREDATOR_DEATH_DECAY,
+      );
     }
   }
 };
@@ -300,7 +325,11 @@ export const scarcityPenalty: Rule = (world, frame) => {
   const preyRemaining = countAlive(world, "prey") - catches.destroyedPreyIds.size;
   if (countAlive(world, "predator") < preyRemaining) return;
   for (const object of world.objects) {
-    if (object.role === "predator" && object.vanishElapsed === null && !catches.winnerIds.has(object.id)) {
+    if (
+      object.role === "predator" &&
+      object.vanishElapsed === null &&
+      !catches.winnerIds.has(object.id)
+    ) {
       object.hungerElapsed += PREDATOR_SCARCITY_HUNGER_PENALTY_SECONDS;
     }
   }
@@ -327,7 +356,8 @@ export const collisions: Rule = (world, frame) => {
 export const removeFinished: Rule = (world, frame) => {
   const ready = new Set<number>(frame.catches.destroyedPreyIds);
   for (const object of world.objects) {
-    if (object.vanishElapsed !== null && object.vanishElapsed >= VANISH_DURATION_SECONDS) ready.add(object.id);
+    if (object.vanishElapsed !== null && object.vanishElapsed >= VANISH_DURATION_SECONDS)
+      ready.add(object.id);
   }
   if (ready.size === 0) return;
   // The first death ends the playground's centred spawn bias.
@@ -374,7 +404,12 @@ const NO_CATCHES: CatchResolution = {
 };
 
 /** Advance the world by dt seconds at time now (ms). Extra rules run after the defaults. */
-export function step(world: World, dt: number, now: number, extraRules: readonly Rule[] = []): void {
+export function step(
+  world: World,
+  dt: number,
+  now: number,
+  extraRules: readonly Rule[] = [],
+): void {
   const frame: StepFrame = {
     dt,
     now,

@@ -36,7 +36,12 @@ beforeEach(() => {
   vi.spyOn(performance, "now").mockImplementation(() => clock);
   vi.spyOn(performance, "getEntriesByType").mockReturnValue([]);
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
-  vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal("matchMedia", (q: string) => ({
+    matches: false,
+    media: q,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   class FakeObserver {
     static supportedEntryTypes = ["resource"];
     observe() {}

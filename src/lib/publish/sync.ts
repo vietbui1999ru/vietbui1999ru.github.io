@@ -72,7 +72,8 @@ export async function applySync(
     await fs.writeFile(file, desired[rel]);
   }
   for (const rel of plan.removed) {
-    if (!isInsideTarget(targetRoot, rel)) throw new Error(`refusing to remove ${rel}: outside target`);
+    if (!isInsideTarget(targetRoot, rel))
+      throw new Error(`refusing to remove ${rel}: outside target`);
     await fs.rm(path.join(targetRoot, rel), { force: true });
   }
   await fs.writeFile(

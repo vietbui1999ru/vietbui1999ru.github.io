@@ -1,9 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import {
-  installWikilinkPreview,
-  safeCoverUrl,
-  PREVIEW_CARD_ID,
-} from "@/lib/wikilink-preview";
+import { installWikilinkPreview, safeCoverUrl, PREVIEW_CARD_ID } from "@/lib/wikilink-preview";
 
 let root: HTMLElement;
 let uninstall: () => void;
@@ -22,7 +18,9 @@ function hover(el: Element) {
 }
 
 function leave(el: Element) {
-  el.dispatchEvent(new Event("mouseout", { bubbles: true, relatedTarget: document.body } as EventInit));
+  el.dispatchEvent(
+    new Event("mouseout", { bubbles: true, relatedTarget: document.body } as EventInit),
+  );
 }
 
 beforeEach(() => {
@@ -75,7 +73,9 @@ describe("wikilink hover card", () => {
 
   it("never shows a cover from an unsafe URL", () => {
     uninstall = installWikilinkPreview(root, { canHover: () => true });
-    hover(link({ "data-kind": "blog", "data-title": "X", "data-cover": "https://evil.example/a.png" }));
+    hover(
+      link({ "data-kind": "blog", "data-title": "X", "data-cover": "https://evil.example/a.png" }),
+    );
     expect(document.querySelector(`#${PREVIEW_CARD_ID} img`)).toBeNull();
   });
 

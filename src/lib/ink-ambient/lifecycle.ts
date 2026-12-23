@@ -60,7 +60,10 @@ export function applyPredatorSurvivalTick(
   }
 }
 
-export function predatorSpawnRampMultiplier(object: Pick<InkObject, "spawnAt">, now: number): number {
+export function predatorSpawnRampMultiplier(
+  object: Pick<InkObject, "spawnAt">,
+  now: number,
+): number {
   const elapsedSeconds = (now - object.spawnAt) / 1000;
   return (
     PREDATOR_SPAWN_RAMP_START_FRACTION +

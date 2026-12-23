@@ -102,7 +102,10 @@ describe("fallback", () => {
   const cases: [string, () => void][] = [
     ["reduced motion", () => (reduced = true)],
     ["no CSS.highlights", () => vi.stubGlobal("CSS", {})],
-    ["no caret API", () => delete (document as { caretPositionFromPoint?: unknown }).caretPositionFromPoint],
+    [
+      "no caret API",
+      () => delete (document as { caretPositionFromPoint?: unknown }).caretPositionFromPoint,
+    ],
   ];
   it.each(cases)("does nothing with %s", (_name, setup) => {
     setup();

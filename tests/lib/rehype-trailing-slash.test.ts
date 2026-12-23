@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { rehypeTrailingSlash, type LinkElement } from "@/lib/remark/rehype-trailing-slash";
 
 // The plugin runs on a hast tree; build one by hand (remark-rehype is not a direct dependency).
-const link = (href: string): LinkElement => ({ type: "element", tagName: "a", properties: { href }, children: [] });
+const link = (href: string): LinkElement => ({
+  type: "element",
+  tagName: "a",
+  properties: { href },
+  children: [],
+});
 
 function run(hrefs: string[]): string[] {
   const links = hrefs.map(link);
@@ -15,7 +20,11 @@ function run(hrefs: string[]): string[] {
 
 describe("rehypeTrailingSlash", () => {
   it("adds the slash to internal page links in markdown", () => {
-    expect(run(["/thoughts", "/blog/x#part", "/library/book/y"])).toEqual(["/thoughts/", "/blog/x/#part", "/library/book/y/"]);
+    expect(run(["/thoughts", "/blog/x#part", "/library/book/y"])).toEqual([
+      "/thoughts/",
+      "/blog/x/#part",
+      "/library/book/y/",
+    ]);
   });
 
   it("leaves external links, assets, anchors and slashed links unchanged", () => {

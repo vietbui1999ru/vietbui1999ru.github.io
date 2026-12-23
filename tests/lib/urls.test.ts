@@ -14,11 +14,20 @@ describe("withSlash", () => {
   });
 
   it("leaves the root, slashed URLs, external and protocol-relative URLs unchanged", () => {
-    for (const url of ["/", "/blog/", "/thoughts/#a", "https://example.com/x", "//cdn.example.com/x", "mailto:a@b.c", "#top"])
+    for (const url of [
+      "/",
+      "/blog/",
+      "/thoughts/#a",
+      "https://example.com/x",
+      "//cdn.example.com/x",
+      "mailto:a@b.c",
+      "#top",
+    ])
       expect(withSlash(url)).toBe(url);
   });
 
   it("leaves asset paths with a file extension unchanged", () => {
-    for (const url of ["/blog-assets/post/image.png", "/cv.pdf", "/favicon.svg?v=2"]) expect(withSlash(url)).toBe(url);
+    for (const url of ["/blog-assets/post/image.png", "/cv.pdf", "/favicon.svg?v=2"])
+      expect(withSlash(url)).toBe(url);
   });
 });

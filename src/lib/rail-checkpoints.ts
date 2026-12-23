@@ -39,7 +39,12 @@ export function createCheckpointAnimator(): CheckpointAnimator {
         if (!animate) return;
         let s = spins.get(cp);
         if (!s) spins.set(cp, (s = { angle: 0, spin: 0, drawn: 0 }));
-        if (spinAtRest(s) && Math.abs(offsets[i] - marker.pos) >= CHECKPOINT_SPIN.near && marker.vel === 0) return;
+        if (
+          spinAtRest(s) &&
+          Math.abs(offsets[i] - marker.pos) >= CHECKPOINT_SPIN.near &&
+          marker.vel === 0
+        )
+          return;
         stepSpin(s, offsets[i], marker, dt);
         if (spinAtRest(s)) Object.assign(s, { angle: Math.round(s.angle / 90) * 90, spin: 0 });
         else spinning = true;

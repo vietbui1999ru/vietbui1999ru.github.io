@@ -31,12 +31,21 @@ export const GARDEN_BLOCK_FIXTURES: Record<GardenBlockId, GardenBlockFixture> = 
       ],
     },
   },
-  feed: { props: { limit: 3, sources: ["blog", "thought", "library"] }, context: { items: UI_LAB_FEED } },
+  feed: {
+    props: { limit: 3, sources: ["blog", "thought", "library"] },
+    context: { items: UI_LAB_FEED },
+  },
   currently: {
     props: {},
     context: {
       currently: [
-        { title: "UI_LAB_PLACEHOLDER book", href: "#", type: "book", statusLabel: "reading", progress: 40 },
+        {
+          title: "UI_LAB_PLACEHOLDER book",
+          href: "#",
+          type: "book",
+          statusLabel: "reading",
+          progress: 40,
+        },
         { title: "UI_LAB_PLACEHOLDER game", href: "#", type: "game", statusLabel: "playing" },
       ],
     },

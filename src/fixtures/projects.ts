@@ -46,14 +46,7 @@ export const UI_LAB_PROJECTS: ProjectCardData[] = [
       "A record with many tags to test wrapping, alignment, and content overflow in every collection view.",
     date: new Date("2024-03-12T00:00:00Z"),
     featured: false,
-    badges: [
-      "TypeScript",
-      "Svelte",
-      "Astro",
-      "Testing",
-      "Accessibility",
-      "Design systems",
-    ],
+    badges: ["TypeScript", "Svelte", "Astro", "Testing", "Accessibility", "Design systems"],
     status: "shipped",
   },
   {

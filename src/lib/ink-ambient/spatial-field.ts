@@ -23,9 +23,7 @@ export function buildSpatialField(
       const x = (column + 0.5) * cellWidth;
       const y = (row + 0.5) * cellHeight;
       const normalized = { x: x / width, y: y / height };
-      const blocked = obstacles.some((obstacle) =>
-        pointInExpandedRect(x, y, obstacle, clearance),
-      );
+      const blocked = obstacles.some((obstacle) => pointInExpandedRect(x, y, obstacle, clearance));
       const regionScore = profile.regions.reduce((total, region) => {
         const inside =
           normalized.x >= region.x &&
@@ -61,12 +59,7 @@ export function buildSpatialField(
   };
 }
 
-function pointInExpandedRect(
-  x: number,
-  y: number,
-  rect: Rect,
-  clearance: number,
-): boolean {
+function pointInExpandedRect(x: number, y: number, rect: Rect, clearance: number): boolean {
   return (
     x >= rect.x - clearance &&
     x <= rect.x + rect.width + clearance &&
@@ -97,10 +90,7 @@ export function availableCapacity(field: SpatialField, radius: number): number {
     if (
       placements.every(
         (placed) =>
-          Math.hypot(
-            placed.x - candidate.point.x,
-            placed.y - candidate.point.y,
-          ) >= minimumDistance,
+          Math.hypot(placed.x - candidate.point.x, placed.y - candidate.point.y) >= minimumDistance,
       )
     ) {
       placements.push(candidate.point);
@@ -134,12 +124,8 @@ export function findSafePoint(
   candidates.sort((a, b) => b.score - a.score);
   if (!candidates.length) return null;
   const selected =
-    candidates[
-      Math.min(
-        candidates.length - 1,
-        rng.int(0, Math.min(5, candidates.length - 1)),
-      )
-    ].index;
+    candidates[Math.min(candidates.length - 1, rng.int(0, Math.min(5, candidates.length - 1)))]
+      .index;
   const column = selected % field.columns;
   const row = Math.floor(selected / field.columns);
   return {
@@ -168,7 +154,8 @@ export function findSafePointNearCorner(
   cornerIndex: number,
   avoid: readonly Vec2[] = [],
 ): Vec2 | null {
-  const [preferLeft, preferTop] = CORNERS[((cornerIndex % CORNERS.length) + CORNERS.length) % CORNERS.length];
+  const [preferLeft, preferTop] =
+    CORNERS[((cornerIndex % CORNERS.length) + CORNERS.length) % CORNERS.length];
   const candidates: Array<{ index: number; score: number }> = [];
   for (let index = 0; index < field.safe.length; index += 1) {
     if (!field.safe[index]) continue;
@@ -186,7 +173,10 @@ export function findSafePointNearCorner(
     const normalizedY = point.y / field.height;
     const cornerScore =
       (preferLeft ? 1 - normalizedX : normalizedX) + (preferTop ? 1 - normalizedY : normalizedY);
-    candidates.push({ index, score: cornerScore * 2 + field.score[index] * 0.15 + rng.next() * 0.05 });
+    candidates.push({
+      index,
+      score: cornerScore * 2 + field.score[index] * 0.15 + rng.next() * 0.05,
+    });
   }
   candidates.sort((a, b) => b.score - a.score);
   if (!candidates.length) return null;
@@ -199,11 +189,7 @@ export function findSafePointNearCorner(
   };
 }
 
-export function isSafePoint(
-  field: SpatialField,
-  point: Vec2,
-  radius: number,
-): boolean {
+export function isSafePoint(field: SpatialField, point: Vec2, radius: number): boolean {
   if (
     point.x < radius ||
     point.x > field.width - radius ||
@@ -211,11 +197,7 @@ export function isSafePoint(
     point.y > field.height - radius
   )
     return false;
-  const column = clamp(
-    Math.floor(point.x / field.cellWidth),
-    0,
-    field.columns - 1,
-  );
+  const column = clamp(Math.floor(point.x / field.cellWidth), 0, field.columns - 1);
   const row = clamp(Math.floor(point.y / field.cellHeight), 0, field.rows - 1);
   return (
     field.safe[row * field.columns + column] &&

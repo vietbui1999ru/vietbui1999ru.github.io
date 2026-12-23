@@ -46,12 +46,16 @@ describe("library schema", () => {
 
   it("allows platform only on games", () => {
     expect(() => librarySchema.parse({ ...base, type: "game", platform: "PC" })).not.toThrow();
-    expect(() => librarySchema.parse({ ...base, type: "book", platform: "PC" })).toThrow(/games only/);
+    expect(() => librarySchema.parse({ ...base, type: "book", platform: "PC" })).toThrow(
+      /games only/,
+    );
   });
 
   it("allows staple only on recipes", () => {
     expect(() => librarySchema.parse({ ...base, type: "recipe", staple: true })).not.toThrow();
-    expect(() => librarySchema.parse({ ...base, type: "film", staple: true })).toThrow(/recipes only/);
+    expect(() => librarySchema.parse({ ...base, type: "film", staple: true })).toThrow(
+      /recipes only/,
+    );
   });
 
   it("rejects an unknown type or status", () => {

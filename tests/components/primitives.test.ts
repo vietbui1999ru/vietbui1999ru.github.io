@@ -10,8 +10,7 @@ import Section from "@/components/primitives/Section.svelte";
 import SectionHeader from "@/components/primitives/SectionHeader.svelte";
 import { PASTELS, toneFor } from "@/design-system/tone";
 
-const text = (value: string) =>
-  createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
+const text = (value: string) => createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
 
 describe("Chip", () => {
   it("renders a span without href", () => {
@@ -76,7 +75,9 @@ describe("Section", () => {
 
 describe("SectionHeader", () => {
   it("renders the requested heading level and optional parts", () => {
-    render(SectionHeader, { props: { title: "projects", as: "h1", index: "04", kicker: "selected work" } });
+    render(SectionHeader, {
+      props: { title: "projects", as: "h1", index: "04", kicker: "selected work" },
+    });
     expect(screen.getByRole("heading", { level: 1 }).textContent?.trim()).toBe("projects");
     expect(screen.getByText("04")).toBeTruthy();
     expect(screen.getByText("selected work")).toBeTruthy();

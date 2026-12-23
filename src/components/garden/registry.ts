@@ -22,7 +22,10 @@ export const gardenRegistry = {
       .object({
         limit: z.number().int().positive().default(8),
         // Which kinds the feed shows; the component defaults to posts and thoughts.
-        sources: z.array(z.enum(["blog", "thought", "library"])).min(1).optional(),
+        sources: z
+          .array(z.enum(["blog", "thought", "library"]))
+          .min(1)
+          .optional(),
       })
       .strict(),
   },

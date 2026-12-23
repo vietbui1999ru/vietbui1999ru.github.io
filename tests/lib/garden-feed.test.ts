@@ -58,7 +58,10 @@ describe("buildFeed with library items", () => {
 
   it("adds library items that have writing, dated by finished, else started", () => {
     const feed = buildFeed([], [], 8, [
-      item("book/done", "Some writing.", { started: new Date("2026-01-01"), finished: new Date("2026-02-01") }),
+      item("book/done", "Some writing.", {
+        started: new Date("2026-01-01"),
+        finished: new Date("2026-02-01"),
+      }),
       item("game/active", "Notes so far.", { started: new Date("2026-03-01") }),
     ]);
     expect(feed.map((f) => [f.kind, f.href, f.date.toISOString().slice(0, 10)])).toEqual([

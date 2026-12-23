@@ -13,11 +13,7 @@ function card(provider: string, id: string, href: string) {
 
 beforeEach(() => {
   root = document.createElement("div");
-  root.innerHTML = card(
-    "youtube",
-    "abc123",
-    "https://www.youtube-nocookie.com/watch?v=abc123",
-  );
+  root.innerHTML = card("youtube", "abc123", "https://www.youtube-nocookie.com/watch?v=abc123");
   document.body.appendChild(root);
   uninstall = installVideoSwap(root);
 });
@@ -46,9 +42,9 @@ describe("video card swap", () => {
 
   it("uses the Vimeo player for a Vimeo card", () => {
     root.innerHTML = card("vimeo", "76979871", "https://vimeo.com/76979871");
-    root.querySelector("a")!.dispatchEvent(
-      new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }),
-    );
+    root
+      .querySelector("a")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
     expect(root.querySelector("iframe")!.src).toBe(
       "https://player.vimeo.com/video/76979871?autoplay=1",
     );
@@ -68,9 +64,9 @@ describe("video card swap", () => {
 
   it("does nothing after uninstall", () => {
     uninstall();
-    root.querySelector("a")!.dispatchEvent(
-      new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }),
-    );
+    root
+      .querySelector("a")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
     expect(root.querySelector("iframe")).toBeNull();
   });
 });

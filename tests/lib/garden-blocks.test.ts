@@ -27,9 +27,9 @@ describe("resolveBlocks", () => {
   });
 
   it("fails naming the note and field for invalid props", () => {
-    expect(() =>
-      resolveBlocks(NOTE, [{ block: "feed", limit: "many" }], gardenRegistry),
-    ).toThrow(/Site\/Home\.md.*limit/);
+    expect(() => resolveBlocks(NOTE, [{ block: "feed", limit: "many" }], gardenRegistry)).toThrow(
+      /Site\/Home\.md.*limit/,
+    );
   });
 
   it("fails naming the note and the unknown key for a misspelt prop", () => {
@@ -64,9 +64,9 @@ describe("resolveBlocks", () => {
   it("accepts feed sources and rejects an unknown source", () => {
     const [block] = resolveBlocks(NOTE, [{ block: "feed", sources: ["library"] }], gardenRegistry);
     expect(block.props).toEqual({ limit: 8, sources: ["library"] });
-    expect(() => resolveBlocks(NOTE, [{ block: "feed", sources: ["podcast"] }], gardenRegistry)).toThrow(
-      /sources/,
-    );
+    expect(() =>
+      resolveBlocks(NOTE, [{ block: "feed", sources: ["podcast"] }], gardenRegistry),
+    ).toThrow(/sources/);
   });
 });
 
@@ -90,18 +90,34 @@ describe("currently block", () => {
     const [block] = resolveBlocks(NOTE, [{ block: "currently" }], gardenRegistry);
     expect(block.component).toBe(gardenRegistry.currently.component);
     expect(block.props).toEqual({});
-    expect(() => resolveBlocks(NOTE, [{ block: "currently", limit: 3 }], gardenRegistry)).toThrow(/limit/);
+    expect(() => resolveBlocks(NOTE, [{ block: "currently", limit: 3 }], gardenRegistry)).toThrow(
+      /limit/,
+    );
   });
 
   it("renders currently only when the home note lists it", () => {
-    const ids = resolveBlocks(NOTE, [{ block: "identity" }, { block: "feed" }], gardenRegistry).map((b) => b.id);
+    const ids = resolveBlocks(NOTE, [{ block: "identity" }, { block: "feed" }], gardenRegistry).map(
+      (b) => b.id,
+    );
     expect(ids).not.toContain("currently");
   });
 
   it("currently lists active items across types, most recently started first", () => {
-    const entry = (id: string, status: string, started: string, extra: Record<string, unknown> = {}) => ({
+    const entry = (
+      id: string,
+      status: string,
+      started: string,
+      extra: Record<string, unknown> = {},
+    ) => ({
       id,
-      data: librarySchema.parse({ title: id, type: id.split("/")[0], status, publish: true, started, ...extra }),
+      data: librarySchema.parse({
+        title: id,
+        type: id.split("/")[0],
+        status,
+        publish: true,
+        started,
+        ...extra,
+      }),
     });
     const items = currentlyItems(
       [

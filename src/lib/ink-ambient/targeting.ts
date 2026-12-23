@@ -18,10 +18,15 @@ import { clamp, distance, normalize, subtract } from "./physics";
 import type { InkObject, Vec2 } from "./types";
 
 function isValidOpponent(object: InkObject, candidate: InkObject): boolean {
-  return candidate.id !== object.id && candidate.role !== object.role && candidate.vanishElapsed === null;
+  return (
+    candidate.id !== object.id && candidate.role !== object.role && candidate.vanishElapsed === null
+  );
 }
 
-export function findNearestOpponent(object: InkObject, objects: readonly InkObject[]): InkObject | null {
+export function findNearestOpponent(
+  object: InkObject,
+  objects: readonly InkObject[],
+): InkObject | null {
   let best: InkObject | null = null;
   let bestDistanceSquared = Number.POSITIVE_INFINITY;
   for (const candidate of objects) {
@@ -42,7 +47,11 @@ export function findNearestOpponent(object: InkObject, objects: readonly InkObje
 }
 
 function triggerTargetMotionBlend(object: InkObject): void {
-  object.motionBlend = { from: { ...object.lastAcceleration }, elapsed: 0, duration: MOTION_BLEND_SECONDS };
+  object.motionBlend = {
+    from: { ...object.lastAcceleration },
+    elapsed: 0,
+    duration: MOTION_BLEND_SECONDS,
+  };
 }
 
 export function updateTarget(object: InkObject, objects: readonly InkObject[]): InkObject | null {
@@ -83,7 +92,10 @@ export function nearbyPredatorCount(prey: InkObject, objects: readonly InkObject
   return count;
 }
 
-export function nearbyPredatorWobbleMultiplier(prey: InkObject, objects: readonly InkObject[]): number {
+export function nearbyPredatorWobbleMultiplier(
+  prey: InkObject,
+  objects: readonly InkObject[],
+): number {
   const count = nearbyPredatorCount(prey, objects);
   if (count <= 1) return 1;
   return clamp(1 + NEARBY_PREDATOR_WOBBLE_STEP * (count - 1), 1, NEARBY_PREDATOR_WOBBLE_MAX);
@@ -93,7 +105,11 @@ export function pairApproachRamp(object: InkObject, target: InkObject): number {
   const closeDistance = (object.radius + target.radius) * 2;
   const rampStart = (object.radius + target.radius) * ATTRACTION_RAMP_START_MULTIPLIER;
   const currentDistance = distance(object.position, target.position);
-  const proximity = clamp(1 - (currentDistance - closeDistance) / (rampStart - closeDistance), 0, 1);
+  const proximity = clamp(
+    1 - (currentDistance - closeDistance) / (rampStart - closeDistance),
+    0,
+    1,
+  );
   return 1 + proximity * proximity * (ATTRACTION_RAMP_MAX - 1);
 }
 
@@ -101,7 +117,11 @@ export function preyPanicRamp(object: InkObject, target: InkObject): number {
   const closeDistance = (object.radius + target.radius) * 2;
   const rampStart = (object.radius + target.radius) * ATTRACTION_RAMP_START_MULTIPLIER;
   const currentDistance = distance(object.position, target.position);
-  const proximity = clamp(1 - (currentDistance - closeDistance) / (rampStart - closeDistance), 0, 1);
+  const proximity = clamp(
+    1 - (currentDistance - closeDistance) / (rampStart - closeDistance),
+    0,
+    1,
+  );
   return 1 + proximity * proximity * (PANIC_RAMP_MAX - 1);
 }
 
@@ -109,15 +129,29 @@ function driveMultiplier(object: InkObject): number {
   return clamp(object.attractionValue, PAIR_FORCE_MIN, PAIR_FORCE_MAX);
 }
 
-function lateralWobbleScalar(object: InkObject, magnitude: number, wobbleFactor: number, now: number): number {
+function lateralWobbleScalar(
+  object: InkObject,
+  magnitude: number,
+  wobbleFactor: number,
+  now: number,
+): number {
   const t = now / 1000 + object.wobblePhase;
   return Math.sin(t * object.wobbleFrequency * 1.7) * magnitude * wobbleFactor;
 }
 
-export function predatorAcceleration(object: InkObject, prey: InkObject, maxAcceleration: number, now: number): Vec2 {
+export function predatorAcceleration(
+  object: InkObject,
+  prey: InkObject,
+  maxAcceleration: number,
+  now: number,
+): Vec2 {
   const direction = normalize(subtract(prey.position, object.position));
   const ramp = pairApproachRamp(object, prey);
-  const magnitude = clamp(ATTRACTION_BASE_ACCELERATION * driveMultiplier(object) * ramp, 0, maxAcceleration);
+  const magnitude = clamp(
+    ATTRACTION_BASE_ACCELERATION * driveMultiplier(object) * ramp,
+    0,
+    maxAcceleration,
+  );
   const perpendicular = { x: -direction.y, y: direction.x };
   const wobble = lateralWobbleScalar(object, magnitude, PREDATOR_WOBBLE_FACTOR, now);
   return {
@@ -134,10 +168,19 @@ export function preyAcceleration(
   nearbyMultiplier = 1,
 ): Vec2 {
   const direction = normalize(subtract(object.position, predator.position));
-  const magnitude = clamp(ATTRACTION_BASE_ACCELERATION * driveMultiplier(object), 0, maxAcceleration);
+  const magnitude = clamp(
+    ATTRACTION_BASE_ACCELERATION * driveMultiplier(object),
+    0,
+    maxAcceleration,
+  );
   const perpendicular = { x: -direction.y, y: direction.x };
   const panicRamp = preyPanicRamp(object, predator);
-  const wobble = lateralWobbleScalar(object, magnitude, PREY_WOBBLE_FACTOR * panicRamp * nearbyMultiplier, now);
+  const wobble = lateralWobbleScalar(
+    object,
+    magnitude,
+    PREY_WOBBLE_FACTOR * panicRamp * nearbyMultiplier,
+    now,
+  );
   return {
     x: direction.x * magnitude + perpendicular.x * wobble,
     y: direction.y * magnitude + perpendicular.y * wobble,

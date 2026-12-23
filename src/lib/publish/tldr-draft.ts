@@ -47,7 +47,12 @@ export async function awaitingTldrReview(vaultRoot: string): Promise<string[]> {
 export async function writeTldrDraft(postAbs: string, generate: Generate): Promise<DraftOutcome> {
   const tldrAbs = postAbs.replace(/\.md$/, ".tldr.md");
   const file = path.basename(tldrAbs);
-  if (await fs.stat(tldrAbs).then(() => true, () => false)) {
+  if (
+    await fs.stat(tldrAbs).then(
+      () => true,
+      () => false,
+    )
+  ) {
     return { status: "exists", file };
   }
   const post = matter(await fs.readFile(postAbs, "utf8"));

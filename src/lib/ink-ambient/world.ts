@@ -37,7 +37,15 @@ import {
 } from "./spatial-field";
 import { SeededRng } from "./rng";
 import { DEFAULT_SIM_CONFIG, mergeConfig, type SimConfig } from "./sim-config";
-import type { InkEffect, InkObject, InkSnapshot, Rect, RouteProfile, SpatialField, Vec2 } from "./types";
+import type {
+  InkEffect,
+  InkObject,
+  InkSnapshot,
+  Rect,
+  RouteProfile,
+  SpatialField,
+  Vec2,
+} from "./types";
 
 export type Role = "predator" | "prey";
 
@@ -183,7 +191,8 @@ export function setGeometry(
 }
 
 export function countAlive(world: World, role: Role): number {
-  return world.objects.filter((object) => object.role === role && object.vanishElapsed === null).length;
+  return world.objects.filter((object) => object.role === role && object.vanishElapsed === null)
+    .length;
 }
 
 // The playground's objectCap, when set, replaces the device cap and the per-role cap.
@@ -238,7 +247,8 @@ function findRandomSpawnPoint(world: World, radius: number): Vec2 | null {
 
 function spawnOne(world: World, role: Role, now: number): boolean {
   if (!world.field) return false;
-  const radius = (role === "predator" ? PREDATOR_RADIUS_MAX : PREY_RADIUS_MAX) * world.config.sizeScale;
+  const radius =
+    (role === "predator" ? PREDATOR_RADIUS_MAX : PREY_RADIUS_MAX) * world.config.sizeScale;
   const avoid = world.objects.map((object) => object.position);
   const position =
     (isPlayground(world) ? findRandomSpawnPoint(world, radius) : null) ??
@@ -246,7 +256,9 @@ function spawnOne(world: World, role: Role, now: number): boolean {
     findSafePoint(world.field, radius, world.rng, avoid);
   // No room left: the spawn stops, and objects never spawn overlapping.
   if (!position || !isClearOfObjects(world, position, radius)) return false;
-  world.objects.push(makeObject(world.nextObjectId++, position, world.rng, now, role, world.config));
+  world.objects.push(
+    makeObject(world.nextObjectId++, position, world.rng, now, role, world.config),
+  );
   return true;
 }
 
@@ -264,7 +276,10 @@ export function initialCount(world: World, role: Role): number {
 /** Most objects of a role that automatic spawns (start, restore, top-up) fill to. */
 export function autoRoleCap(world: World, role: Role): number {
   if (isPlayground(world)) return perRoleCap(world);
-  return Math.min(perRoleCap(world), role === "predator" ? AMBIENT_PREDATOR_COUNT : AMBIENT_PREY_COUNT);
+  return Math.min(
+    perRoleCap(world),
+    role === "predator" ? AMBIENT_PREDATOR_COUNT : AMBIENT_PREY_COUNT,
+  );
 }
 
 /** Fill each role up to its start count, on top of any restored objects. */
@@ -272,12 +287,21 @@ export function spawnInitialBatch(world: World, now: number): void {
   if (!world.field) return;
   const cap = targetPopulation(world);
   const missing = (role: Role) =>
-    Math.max(0, Math.min(initialCount(world, role), autoRoleCap(world, role)) - countAlive(world, role));
+    Math.max(
+      0,
+      Math.min(initialCount(world, role), autoRoleCap(world, role)) - countAlive(world, role),
+    );
   let prey = missing("prey");
   let predators = missing("predator");
   while (world.objects.length < cap && (prey > 0 || predators > 0)) {
     const role: Role =
-      prey > 0 && predators > 0 ? (world.rng.chance(0.5) ? "predator" : "prey") : prey > 0 ? "prey" : "predator";
+      prey > 0 && predators > 0
+        ? world.rng.chance(0.5)
+          ? "predator"
+          : "prey"
+        : prey > 0
+          ? "prey"
+          : "predator";
     if (!spawnOne(world, role, now)) break;
     if (role === "prey") prey -= 1;
     else predators -= 1;
@@ -292,19 +316,22 @@ export function topUpPopulation(world: World, now: number): void {
   const { rng } = world;
   if (countAlive(world, "prey") < preyTarget && now >= world.nextPreySpawnAt) {
     if (spawnOne(world, "prey", now)) {
-      world.nextPreySpawnAt = now + rng.range(POPULATION_TOPUP_MIN_DELAY_MS, POPULATION_TOPUP_MAX_DELAY_MS);
+      world.nextPreySpawnAt =
+        now + rng.range(POPULATION_TOPUP_MIN_DELAY_MS, POPULATION_TOPUP_MAX_DELAY_MS);
     }
   }
   if (countAlive(world, "predator") < predatorTarget && now >= world.nextPredatorSpawnAt) {
     if (spawnOne(world, "predator", now)) {
-      world.nextPredatorSpawnAt = now + rng.range(POPULATION_TOPUP_MIN_DELAY_MS, POPULATION_TOPUP_MAX_DELAY_MS);
+      world.nextPredatorSpawnAt =
+        now + rng.range(POPULATION_TOPUP_MIN_DELAY_MS, POPULATION_TOPUP_MAX_DELAY_MS);
     }
   }
 }
 
 /** Hand-added objects of a role that are still alive. */
 export function countManual(world: World, role: Role): number {
-  return world.objects.filter((o) => o.manual && o.role === role && o.vanishElapsed === null).length;
+  return world.objects.filter((o) => o.manual && o.role === role && o.vanishElapsed === null)
+    .length;
 }
 
 /** True when the pen or pencil button may not add another object of this role (#42). */
@@ -322,7 +349,12 @@ export function spawnStateOf(world: World): SpawnState {
 
 /** One hand-added object, within the device ceiling, the per-role cap and the manual cap. */
 function addManual(world: World, role: Role, now: number): void {
-  if (!world.field || world.objects.length >= deviceCapMax(world) || countAlive(world, role) >= perRoleCap(world)) return;
+  if (
+    !world.field ||
+    world.objects.length >= deviceCapMax(world) ||
+    countAlive(world, role) >= perRoleCap(world)
+  )
+    return;
   if (manualCapReached(world, role) || !spawnOne(world, role, now)) return;
   const object = world.objects[world.objects.length - 1];
   object.manual = true;
@@ -370,11 +402,19 @@ export function restartWorld(world: World, seed: number, now: number): void {
 export function restoreWorld(world: World, snapshot: InkSnapshot | null, now: number): void {
   const { field, rng, width, height } = world;
   if (!snapshot || !field) return;
-  for (const saved of snapshot.objects.slice(0, world.pointerFine ? MAX_OBJECTS_DESKTOP : MAX_OBJECTS_MOBILE)) {
+  for (const saved of snapshot.objects.slice(
+    0,
+    world.pointerFine ? MAX_OBJECTS_DESKTOP : MAX_OBJECTS_MOBILE,
+  )) {
     const savedPosition = { x: saved.position.x * width, y: saved.position.y * height };
     const position = isSafePoint(field, savedPosition, 24)
       ? savedPosition
-      : findSafePoint(field, 24, rng, world.objects.map((object) => object.position));
+      : findSafePoint(
+          field,
+          24,
+          rng,
+          world.objects.map((object) => object.position),
+        );
     if (!position) continue;
     // Restore only up to each role's automatic cap, so a crowded snapshot (from
     // the playground or an older build) does not crowd an ambient page.

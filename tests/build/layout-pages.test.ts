@@ -22,7 +22,14 @@ function isolatedProject(): string {
   const parent = path.join(PROJECT, ".cache");
   fs.mkdirSync(parent, { recursive: true });
   const root = fs.mkdtempSync(path.join(parent, "layout-project-"));
-  for (const entry of ["astro.config.ts", "package.json", "tsconfig.json", "svelte.config.js", "src", "public"]) {
+  for (const entry of [
+    "astro.config.ts",
+    "package.json",
+    "tsconfig.json",
+    "svelte.config.js",
+    "src",
+    "public",
+  ]) {
     fs.cpSync(path.join(PROJECT, entry), path.join(root, entry), { recursive: true });
   }
   const modules = path.join(root, "node_modules");
@@ -89,28 +96,34 @@ describe("layout presets on post pages (built)", () => {
 });
 
 describe("an unknown layout fails the build", () => {
-  it("names the layout in the error", async () => {
-    const vault = fs.mkdtempSync(path.join(os.tmpdir(), "layout-bad-vault-"));
-    const out = fs.mkdtempSync(path.join(os.tmpdir(), "layout-bad-dist-"));
-    try {
-      fs.cpSync(FIXTURE, vault, { recursive: true });
-      fs.writeFileSync(
-        path.join(vault, "Blogs", "Bad layout.md"),
-        "---\ntitle: Bad layout\ndescription: d\ndate: 2026-02-03\npublish: true\nlayout: poster\n---\n\nBody.\n",
-      );
-      let failure: { stdout?: string; stderr?: string; code?: number } | undefined;
+  it(
+    "names the layout in the error",
+    async () => {
+      const vault = fs.mkdtempSync(path.join(os.tmpdir(), "layout-bad-vault-"));
+      const out = fs.mkdtempSync(path.join(os.tmpdir(), "layout-bad-dist-"));
       try {
-        // The first build has finished, so this one can use the same project copy.
-        await build(root, vault, out);
-      } catch (error) {
-        failure = error as typeof failure;
+        fs.cpSync(FIXTURE, vault, { recursive: true });
+        fs.writeFileSync(
+          path.join(vault, "Blogs", "Bad layout.md"),
+          "---\ntitle: Bad layout\ndescription: d\ndate: 2026-02-03\npublish: true\nlayout: poster\n---\n\nBody.\n",
+        );
+        let failure: { stdout?: string; stderr?: string; code?: number } | undefined;
+        try {
+          // The first build has finished, so this one can use the same project copy.
+          await build(root, vault, out);
+        } catch (error) {
+          failure = error as typeof failure;
+        }
+        expect(failure).toBeDefined();
+        expect(failure?.code).not.toBe(0);
+        expect(`${failure?.stdout ?? ""}${failure?.stderr ?? ""}`).toContain(
+          'unknown layout "poster"',
+        );
+      } finally {
+        fs.rmSync(vault, { recursive: true, force: true });
+        fs.rmSync(out, { recursive: true, force: true });
       }
-      expect(failure).toBeDefined();
-      expect(failure?.code).not.toBe(0);
-      expect(`${failure?.stdout ?? ""}${failure?.stderr ?? ""}`).toContain('unknown layout "poster"');
-    } finally {
-      fs.rmSync(vault, { recursive: true, force: true });
-      fs.rmSync(out, { recursive: true, force: true });
-    }
-  }, BUILD_TIMEOUT);
+    },
+    BUILD_TIMEOUT,
+  );
 });

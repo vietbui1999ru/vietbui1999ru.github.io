@@ -7,13 +7,7 @@ export type CollectionSort = "featured" | "date-desc" | "title-asc" | "status";
 export type CollectionOverflow = "visible" | "scroll" | "fade" | "paginate";
 export type CollectionAlignment = "start" | "center" | "end" | "stretch";
 export type CollectionIconPosition = "leading" | "trailing" | "hidden";
-export type CollectionPalette =
-  | "current"
-  | "eggshell"
-  | "bone"
-  | "linen"
-  | "ledger"
-  | "cotton";
+export type CollectionPalette = "current" | "eggshell" | "bone" | "linen" | "ledger" | "cotton";
 
 export interface CollectionExperimentState {
   query: string;

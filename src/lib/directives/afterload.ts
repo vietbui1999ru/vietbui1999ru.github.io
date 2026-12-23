@@ -18,7 +18,8 @@ const afterload: ClientDirective = (load) => {
   const whenIdle = () => {
     if (started) return;
     started = true;
-    if ("requestIdleCallback" in window) window.requestIdleCallback(hydrate, { timeout: IDLE_CAP_MS });
+    if ("requestIdleCallback" in window)
+      window.requestIdleCallback(hydrate, { timeout: IDLE_CAP_MS });
     else setTimeout(hydrate, NO_IDLE_DELAY_MS);
   };
   if (document.readyState === "complete") return whenIdle();

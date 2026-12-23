@@ -18,7 +18,10 @@ afterEach(() => resetSpawnState());
 
 describe("spawn state store", () => {
   it("starts empty and not full", () => {
-    expect(getSpawnState()).toEqual({ predator: { count: 0, full: false }, prey: { count: 0, full: false } });
+    expect(getSpawnState()).toEqual({
+      predator: { count: 0, full: false },
+      prey: { count: 0, full: false },
+    });
   });
 
   it("gives a subscriber the current value at once and every later change", () => {
@@ -48,7 +51,10 @@ describe("spawn state store", () => {
     setGeometry(world, { width: 1280, height: 800, obstacles: [], profile: getRouteProfile("/") });
     world.objects.length = 0;
     for (let i = 0; i < 8; i += 1) addPredator(world, 0);
-    expect(spawnStateOf(world)).toEqual({ predator: { count: 6, full: true }, prey: { count: 0, full: false } });
+    expect(spawnStateOf(world)).toEqual({
+      predator: { count: 6, full: true },
+      prey: { count: 0, full: false },
+    });
   });
 });
 
@@ -56,7 +62,10 @@ describe("queue", () => {
   // Records what a consumer receives, in order.
   function recorder() {
     const calls: string[] = [];
-    return { calls, consumer: { spawn: (role: string) => calls.push(role), reset: () => calls.push("reset") } };
+    return {
+      calls,
+      consumer: { spawn: (role: string) => calls.push(role), reset: () => calls.push("reset") },
+    };
   }
   afterEach(() => vi.useRealTimers());
 

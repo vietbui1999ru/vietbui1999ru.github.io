@@ -14,9 +14,7 @@ describe("Button primitive", () => {
 
   it("exposes disabled state to assistive technology and interaction code", () => {
     render(Button, { props: { disabled: true } });
-    expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("has no axe violations in isolation", async () => {

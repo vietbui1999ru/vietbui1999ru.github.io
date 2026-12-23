@@ -9,9 +9,7 @@ import {
 describe("collection experiment state", () => {
   it("returns safe defaults for missing or invalid values", () => {
     expect(parseCollectionState()).toEqual(DEFAULT_COLLECTION_STATE);
-    expect(
-      parseCollectionState("?view=unknown&columns=8&texture=1"),
-    ).toMatchObject({
+    expect(parseCollectionState("?view=unknown&columns=8&texture=1")).toMatchObject({
       view: "grid",
       columns: 3,
       texture: true,
@@ -31,9 +29,7 @@ describe("collection experiment state", () => {
       order: ["b", "a"],
     };
 
-    expect(parseCollectionState(serializeCollectionState(state))).toEqual(
-      state,
-    );
+    expect(parseCollectionState(serializeCollectionState(state))).toEqual(state);
   });
 
   it("resets arrays instead of sharing mutable defaults", () => {

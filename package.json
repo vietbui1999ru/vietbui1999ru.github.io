@@ -3,7 +3,6 @@
   "version": "26.02.24",
   "description": "An Astro template for building apps with shadcn/ui components, Tailwind CSS",
   "license": "MIT",
-  "packageManager": "pnpm@10.34.9",
   "author": {
     "name": "AREA44",
     "url": "https://github.com/area44"
@@ -96,5 +95,6 @@
     "unified": "^11.0.5",
     "unist-util-visit": "^5.1.0",
     "vitest": "^4.1.4"
-  }
+  },
+  "packageManager": "pnpm@10.34.9"
 }

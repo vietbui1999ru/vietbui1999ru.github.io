@@ -15,8 +15,17 @@ const card = (title: string, extra: Partial<LibraryCardData>): LibraryCardData =
 });
 
 export const LIBRARY_CARD_FIXTURES: LibraryCardData[] = [
-  card("UI_LAB_PLACEHOLDER reading", { status: "active", statusLabel: "reading", date: "2026-04-01T00:00:00.000Z" }),
+  card("UI_LAB_PLACEHOLDER reading", {
+    status: "active",
+    statusLabel: "reading",
+    date: "2026-04-01T00:00:00.000Z",
+  }),
   card("UI_LAB_PLACEHOLDER read", { date: "2026-03-01T00:00:00.000Z" }),
   card("UI_LAB_PLACEHOLDER paused", { status: "paused", statusLabel: "paused", tags: ["other"] }),
-  card("UI_LAB_PLACEHOLDER draft", { status: "backlog", statusLabel: "backlog", draft: true, meta: "" }),
+  card("UI_LAB_PLACEHOLDER draft", {
+    status: "backlog",
+    statusLabel: "backlog",
+    draft: true,
+    meta: "",
+  }),
 ];

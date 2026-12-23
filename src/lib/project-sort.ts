@@ -9,8 +9,7 @@ const STATUS_RANK: Record<ProjectCardData["status"], number> = {
   archived: 2,
 };
 
-const byNewest = (a: ProjectCardData, b: ProjectCardData) =>
-  b.date.valueOf() - a.date.valueOf();
+const byNewest = (a: ProjectCardData, b: ProjectCardData) => b.date.valueOf() - a.date.valueOf();
 
 const COMPARATORS: Record<ProjectSortKey, (a: ProjectCardData, b: ProjectCardData) => number> = {
   featured: (a, b) => Number(b.featured) - Number(a.featured) || byNewest(a, b),

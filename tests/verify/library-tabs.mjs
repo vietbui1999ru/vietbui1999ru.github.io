@@ -15,11 +15,14 @@ const failures = [];
 
 for (const type of ["book", "game"]) {
   if (!html.includes(`data-library-tab="${type}"`)) failures.push(`missing tab: ${type}`);
-  if (!fs.existsSync(path.join(libraryDir, type, "index.html"))) failures.push(`missing page: ${type}`);
+  if (!fs.existsSync(path.join(libraryDir, type, "index.html")))
+    failures.push(`missing page: ${type}`);
 }
 for (const type of ["film", "recipe"]) {
-  if (html.includes(`data-library-tab="${type}"`)) failures.push(`hidden category has a tab: ${type}`);
-  if (fs.existsSync(path.join(libraryDir, type))) failures.push(`hidden category has a page: ${type}`);
+  if (html.includes(`data-library-tab="${type}"`))
+    failures.push(`hidden category has a tab: ${type}`);
+  if (fs.existsSync(path.join(libraryDir, type)))
+    failures.push(`hidden category has a page: ${type}`);
 }
 for (const title of ["PLACEHOLDER Book Unpublished", "PLACEHOLDER Recipe Draft"]) {
   if (html.includes(title)) failures.push(`unpublished or draft item shown: ${title}`);

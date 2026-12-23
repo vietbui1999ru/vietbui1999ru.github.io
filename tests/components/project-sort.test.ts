@@ -5,10 +5,7 @@ import ProjectSortControl from "@/components/patterns/ProjectSortControl.svelte"
 import { sortProjects } from "@/lib/project-sort";
 import type { ProjectCardData } from "@/data/projectData";
 
-const project = (
-  slug: string,
-  overrides: Partial<ProjectCardData> = {},
-): ProjectCardData => ({
+const project = (slug: string, overrides: Partial<ProjectCardData> = {}): ProjectCardData => ({
   slug,
   title: slug,
   summary: "",

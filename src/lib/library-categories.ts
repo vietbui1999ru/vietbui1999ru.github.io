@@ -17,7 +17,12 @@ export interface LibraryCategory {
   items: LibraryItem[];
 }
 
-const LABELS: Record<LibraryType, string> = { game: "games", book: "books", film: "films", recipe: "recipes" };
+const LABELS: Record<LibraryType, string> = {
+  game: "games",
+  book: "books",
+  film: "films",
+  recipe: "recipes",
+};
 
 /** Production shows published, non-draft items. A local dev build shows every item. */
 export function isVisibleItem(item: LibraryItem, dev: boolean): boolean {
@@ -35,7 +40,10 @@ export function libraryCategories(
   { dev }: { dev: boolean },
 ): LibraryCategory[] {
   const listed = settings.map((s) => s.type);
-  const order = [...settings, ...LIBRARY_TYPES.filter((t) => !listed.includes(t)).map((type) => ({ type, enabled: true }))];
+  const order = [
+    ...settings,
+    ...LIBRARY_TYPES.filter((t) => !listed.includes(t)).map((type) => ({ type, enabled: true })),
+  ];
   return order
     .map(({ type, enabled }) => ({
       type,

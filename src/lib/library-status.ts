@@ -2,9 +2,27 @@ import { LIBRARY_STATUSES, type LibraryStatus, type LibraryType } from "@/conten
 
 // One status set for every type; each type reads it with its own words.
 const LABELS: Record<LibraryType, Partial<Record<LibraryStatus, string>>> = {
-  game: { backlog: "backlog", active: "playing", paused: "paused", done: "finished", dropped: "dropped" },
-  book: { backlog: "backlog", active: "reading", paused: "paused", done: "read", dropped: "dropped" },
-  film: { backlog: "backlog", active: "watching", paused: "paused", done: "watched", dropped: "dropped" },
+  game: {
+    backlog: "backlog",
+    active: "playing",
+    paused: "paused",
+    done: "finished",
+    dropped: "dropped",
+  },
+  book: {
+    backlog: "backlog",
+    active: "reading",
+    paused: "paused",
+    done: "read",
+    dropped: "dropped",
+  },
+  film: {
+    backlog: "backlog",
+    active: "watching",
+    paused: "paused",
+    done: "watched",
+    dropped: "dropped",
+  },
   recipe: { backlog: "to try", active: "trying", done: "tried", dropped: "not for me" },
 };
 
@@ -18,7 +36,10 @@ export function statusesFor(type: LibraryType): LibraryStatus[] {
  * ticked off (green, full strength); the further an item is from done, the
  * fainter it gets. Literal class names, so Tailwind finds them.
  */
-export const STATUS_STYLE: Record<LibraryStatus, { band: string; opacity: string; struck: boolean }> = {
+export const STATUS_STYLE: Record<
+  LibraryStatus,
+  { band: string; opacity: string; struck: boolean }
+> = {
   done: { band: "bg-pastel-sage", opacity: "opacity-100", struck: false },
   active: { band: "bg-pastel-butter", opacity: "opacity-90", struck: false },
   backlog: { band: "bg-paper-raised", opacity: "opacity-75", struck: false },

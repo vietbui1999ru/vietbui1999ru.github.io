@@ -15,7 +15,15 @@ describe("vaultPaths", () => {
   it("resolves every content collection and asset path under VAULT_ROOT", () => {
     const p = vaultPaths("/project");
     expect(p.root).toBe(FIXTURE);
-    const dirs = [p.blogs, p.gallery, p.projects, p.thoughts, p.site, p.projectAssets, p.attachments];
+    const dirs = [
+      p.blogs,
+      p.gallery,
+      p.projects,
+      p.thoughts,
+      p.site,
+      p.projectAssets,
+      p.attachments,
+    ];
     for (const dir of dirs) {
       expect(dir === FIXTURE || dir.startsWith(FIXTURE + path.sep)).toBe(true);
     }

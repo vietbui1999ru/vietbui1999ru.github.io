@@ -30,9 +30,9 @@ describe("routeNote", () => {
   });
 
   it("throws an error naming the file when type is unknown", () => {
-    expect(() =>
-      routeNote(note("Blogs/odd.md", { title: "Odd", type: "essay-ish" })),
-    ).toThrow(/Blogs\/odd\.md.*essay-ish/);
+    expect(() => routeNote(note("Blogs/odd.md", { title: "Odd", type: "essay-ish" }))).toThrow(
+      /Blogs\/odd\.md.*essay-ish/,
+    );
   });
 });
 

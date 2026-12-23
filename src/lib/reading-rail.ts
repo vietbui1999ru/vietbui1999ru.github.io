@@ -58,7 +58,8 @@ export function readingLine(input: ScrollInput): number {
   const { scrollY, viewportHeight, maxScroll, contentBottom } = input;
   const offset = viewportHeight * READING_LINE_FRACTION;
   const leftBelow = Math.max(0, contentBottom - (maxScroll + offset));
-  const t = viewportHeight > 0 ? Math.min(Math.max(1 - (maxScroll - scrollY) / viewportHeight, 0), 1) : 1;
+  const t =
+    viewportHeight > 0 ? Math.min(Math.max(1 - (maxScroll - scrollY) / viewportHeight, 0), 1) : 1;
   return scrollY + offset + leftBelow * t;
 }
 

@@ -42,15 +42,26 @@ beforeEach(() => {
   vi.stubGlobal("innerHeight", 1000);
   Object.defineProperty(window, "scrollY", { configurable: true, get: () => scrollY });
   // The page scrolls to 3300, so the reading line catches up to the content end only past 2300.
-  Object.defineProperty(document.documentElement, "scrollHeight", { configurable: true, value: 4300 });
+  Object.defineProperty(document.documentElement, "scrollHeight", {
+    configurable: true,
+    value: 4300,
+  });
   Element.prototype.animate = vi.fn();
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     const el = this as HTMLElement;
-    const at = (y: number, height = 0) => DOMRect.fromRect({ x: 0, y: y - scrollY, width: 0, height });
-    if (el.dataset.readingRail !== undefined) return DOMRect.fromRect({ x: 0, y: 100, width: 0, height: 140 });
+    const at = (y: number, height = 0) =>
+      DOMRect.fromRect({ x: 0, y: y - scrollY, width: 0, height });
+    if (el.dataset.readingRail !== undefined)
+      return DOMRect.fromRect({ x: 0, y: 100, width: 0, height: 140 });
     if (el.dataset.checkpoint !== undefined)
-      return DOMRect.fromRect({ x: 0, y: 120 + Number(el.dataset.index) * 40, width: 0, height: 0 });
-    if (el.dataset.hiddenCopy !== undefined) return DOMRect.fromRect({ x: 0, y: 0, width: 0, height: 0 });
+      return DOMRect.fromRect({
+        x: 0,
+        y: 120 + Number(el.dataset.index) * 40,
+        width: 0,
+        height: 0,
+      });
+    if (el.dataset.hiddenCopy !== undefined)
+      return DOMRect.fromRect({ x: 0, y: 0, width: 0, height: 0 });
     if (el.id in HEADING_Y) return at(HEADING_Y[el.id]);
     if (el.dataset.inkObstacle === "content") return at(0, 4000);
     return DOMRect.fromRect({ x: 0, y: 0, width: 0, height: 0 });

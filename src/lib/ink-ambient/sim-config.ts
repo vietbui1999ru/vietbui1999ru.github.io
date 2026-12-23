@@ -58,7 +58,10 @@ export const DEFAULT_SIM_CONFIG: Readonly<SimConfig> = Object.freeze({
 });
 
 /** Keys that apply only to objects spawned after the change; every other key applies on the next step. */
-export const NEW_OBJECT_KEYS: ReadonlySet<keyof SimConfig> = new Set(["predatorLives", "sizeScale"]);
+export const NEW_OBJECT_KEYS: ReadonlySet<keyof SimConfig> = new Set([
+  "predatorLives",
+  "sizeScale",
+]);
 
 export function mergeConfig(base: Readonly<SimConfig>, patch: Partial<SimConfig> = {}): SimConfig {
   const merged = { ...base };

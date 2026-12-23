@@ -26,15 +26,23 @@ describe("marker", () => {
   });
 
   it("stays at 0 when there are no headings", () => {
-    expect(readingMarkerOffset({ ...base, headingTops: [], checkpoints: [], readingLine: 2000 })).toBe(0);
+    expect(
+      readingMarkerOffset({ ...base, headingTops: [], checkpoints: [], readingLine: 2000 }),
+    ).toBe(0);
   });
 
   it("clamps to the rail", () => {
-    expect(readingMarkerOffset({ ...base, checkpoints: [20, 60, 200], readingLine: 3000 })).toBe(140);
+    expect(readingMarkerOffset({ ...base, checkpoints: [20, 60, 200], readingLine: 3000 })).toBe(
+      140,
+    );
   });
 
   it("does not divide by zero when two headings share a top", () => {
-    const offset = readingMarkerOffset({ ...base, headingTops: [1000, 1000, 3000], readingLine: 1000 });
+    const offset = readingMarkerOffset({
+      ...base,
+      headingTops: [1000, 1000, 3000],
+      readingLine: 1000,
+    });
     expect(Number.isFinite(offset)).toBe(true);
   });
 });
@@ -45,7 +53,9 @@ describe("marker reading line", () => {
 
   it("sits 30% down the viewport away from the scroll end", () => {
     expect(readingLine({ ...short, scrollY: 0 })).toBe(300);
-    expect(readingLine({ viewportHeight: 1000, maxScroll: 10000, contentBottom: 10500, scrollY: 2000 })).toBe(2300);
+    expect(
+      readingLine({ viewportHeight: 1000, maxScroll: 10000, contentBottom: 10500, scrollY: 2000 }),
+    ).toBe(2300);
   });
 
   it("moves down to the content bottom over the last viewport of the scroll", () => {
@@ -55,13 +65,19 @@ describe("marker reading line", () => {
   });
 
   it("reaches the content bottom on a page that does not scroll", () => {
-    expect(readingLine({ viewportHeight: 1000, maxScroll: 0, contentBottom: 700, scrollY: 0 })).toBe(700);
+    expect(
+      readingLine({ viewportHeight: 1000, maxScroll: 0, contentBottom: 700, scrollY: 0 }),
+    ).toBe(700);
   });
 
   it("passes every checkpoint at the end of a short page", () => {
     const line = readingLine({ ...short, scrollY: 1000 });
     const marker = readingMarkerOffset({ ...base, readingLine: line });
-    expect(readingCheckpointStates(base.checkpoints, marker)).toEqual(["passed", "passed", "passed"]);
+    expect(readingCheckpointStates(base.checkpoints, marker)).toEqual([
+      "passed",
+      "passed",
+      "passed",
+    ]);
   });
 });
 

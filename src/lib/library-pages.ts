@@ -17,7 +17,10 @@ const COVERS = import.meta.glob<{ default: ImageMetadata }>(
 /** A dev build shows drafts and hidden categories; production never does. */
 export const LIBRARY_DEV = import.meta.env.DEV;
 
-export async function thumbnailFor(cover: string | undefined, width: number): Promise<Thumbnail | undefined> {
+export async function thumbnailFor(
+  cover: string | undefined,
+  width: number,
+): Promise<Thumbnail | undefined> {
   const name = coverFileName(cover);
   const image = name ? COVERS[`/src/assets/library/${name}`]?.default : undefined;
   if (!image) return undefined;
@@ -34,7 +37,11 @@ export interface LibraryShelf extends LibraryCategory {
 }
 
 /** Visible categories with their cards, in the order Site/Library.md sets. */
-export async function loadLibrary(): Promise<{ shelves: LibraryShelf[]; intro: string; title: string }> {
+export async function loadLibrary(): Promise<{
+  shelves: LibraryShelf[];
+  intro: string;
+  title: string;
+}> {
   const entries = await getCollection("library");
   const settings = await getEntry("site", "library");
   const categories = libraryCategories(entries, settings?.data.categories, { dev: LIBRARY_DEV });

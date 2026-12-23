@@ -14,10 +14,10 @@ beforeEach(() => {
   vault = copyVault(t.root);
   // legacy-post is published with no TLDR yet; published-post already has one.
   const legacy = path.join(vault, "Blogs/legacy-post.md");
-  fs.writeFileSync(legacy, fs.readFileSync(legacy, "utf8").replace(
-    "---\n",
-    "---\npublish: true\ntype: post\n",
-  ));
+  fs.writeFileSync(
+    legacy,
+    fs.readFileSync(legacy, "utf8").replace("---\n", "---\npublish: true\ntype: post\n"),
+  );
 });
 
 afterEach(() => {

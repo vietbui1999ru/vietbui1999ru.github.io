@@ -18,7 +18,8 @@ async function main(): Promise<void> {
     tldr: { generate: makeTldrGenerator() },
   });
   for (const n of tldrDrafts.notices) console.log(`notice   ${n}`);
-  for (const rel of tldrDrafts.created) console.log(`draft    ${rel} (review, then set publish: true)`);
+  for (const rel of tldrDrafts.created)
+    console.log(`draft    ${rel} (review, then set publish: true)`);
   for (const rel of tldrDrafts.pending) console.log(`pending  ${rel}`);
   for (const rel of plan.created) console.log(`new      ${rel}`);
   for (const rel of plan.changed) console.log(`changed  ${rel}`);

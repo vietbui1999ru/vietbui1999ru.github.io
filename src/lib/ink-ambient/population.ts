@@ -1,4 +1,12 @@
-import { LV_ALPHA, LV_BETA, LV_DELTA, LV_GAMMA, LV_SCALE, PREDATOR_TARGET_MAX, PREY_TARGET_MAX } from "./config";
+import {
+  LV_ALPHA,
+  LV_BETA,
+  LV_DELTA,
+  LV_GAMMA,
+  LV_SCALE,
+  PREDATOR_TARGET_MAX,
+  PREY_TARGET_MAX,
+} from "./config";
 
 export interface PopulationState {
   prey: number;

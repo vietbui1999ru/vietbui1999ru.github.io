@@ -21,7 +21,9 @@ const MARKER_HALF = 6.5;
 /** Wires every rail in `root`. Returns a function that removes their listeners (#42). */
 export function installTimelineRails(root: ParentNode): () => void {
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-  const cleanups = [...root.querySelectorAll<HTMLElement>("[data-rail]")].map((rail) => installRail(rail, reduce));
+  const cleanups = [...root.querySelectorAll<HTMLElement>("[data-rail]")].map((rail) =>
+    installRail(rail, reduce),
+  );
   return () => cleanups.forEach((cleanup) => cleanup());
 }
 
@@ -64,7 +66,14 @@ function installRail(rail: HTMLElement, reduce: MediaQueryList | undefined): () 
       if (passed) passed.style.transform = `scaleY(${ratio.toFixed(4)})`;
       if (upcoming) upcoming.style.transform = `scaleY(${(1 - ratio).toFixed(4)})`;
     }
-    return animator.draw(checkpoints, offsets, checkpointStates(offsets, body.pos), body, dt, animate);
+    return animator.draw(
+      checkpoints,
+      offsets,
+      checkpointStates(offsets, body.pos),
+      body,
+      dt,
+      animate,
+    );
   };
 
   const target = (top: number) =>

@@ -31,7 +31,11 @@ describe("copyLibraryCovers", () => {
   });
 
   it("copies every cover on a dev server", () => {
-    expect(copyLibraryCovers(vault, dest, { dev: true }).sort()).toEqual(["draft.png", "private.png", "public.png"]);
+    expect(copyLibraryCovers(vault, dest, { dev: true }).sort()).toEqual([
+      "draft.png",
+      "private.png",
+      "public.png",
+    ]);
   });
 
   it("lists draft and unpublished notes as hidden in production, none on a dev server", () => {

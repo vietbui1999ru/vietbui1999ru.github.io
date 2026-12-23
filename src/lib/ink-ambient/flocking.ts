@@ -204,7 +204,13 @@ export function computeFlockAssignments(
     }
   }
 
-  return { huntingFlockIds, beingHuntedIds, targetByMemberId, flockByMemberId, flockByTargetPredatorId };
+  return {
+    huntingFlockIds,
+    beingHuntedIds,
+    targetByMemberId,
+    flockByMemberId,
+    flockByTargetPredatorId,
+  };
 }
 
 function localNeighbors(
@@ -292,7 +298,8 @@ export function isFlockKillTriggered(
   reach = FLOCK_KILL_RADIUS_FRACTION,
 ): boolean {
   return flockMembers.some(
-    (member) => distance(predator.position, member.position) < (predator.radius + member.radius) * reach,
+    (member) =>
+      distance(predator.position, member.position) < (predator.radius + member.radius) * reach,
   );
 }
 

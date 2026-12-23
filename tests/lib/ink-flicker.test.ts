@@ -2,7 +2,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { FIXED_STEP, FLOCK_TARGET_SWITCH_MARGIN, getRouteProfile } from "@/lib/ink-ambient/config";
 import { detectFlocks } from "@/lib/ink-ambient/flocking";
 import { step, type Rule } from "@/lib/ink-ambient/step";
-import { addPrey, countAlive, createWorld, setGeometry, spawnInitialBatch } from "@/lib/ink-ambient/world";
+import {
+  addPrey,
+  countAlive,
+  createWorld,
+  setGeometry,
+  spawnInitialBatch,
+} from "@/lib/ink-ambient/world";
 import type { InkObject } from "@/lib/ink-ambient/types";
 
 // Issue #14: hunting and hunted tints flickered between green and red.
@@ -54,9 +60,13 @@ function simulate(seed: number): { flicker: number; flockKills: number } {
     const gate = w.preyButtonEverPressed && countAlive(w, "prey") > countAlive(w, "predator");
     // The flocks the next assignment will see, with the same membership hysteresis.
     const members = new Set(
-      detectFlocks(w.objects, new Set(w.flockTargetByMemberId.keys())).flat().map((o) => o.id),
+      detectFlocks(w.objects, new Set(w.flockTargetByMemberId.keys()))
+        .flat()
+        .map((o) => o.id),
     );
-    const huntersNow = new Map([...w.flockByTargetPredatorId].map(([p, ms]) => [p, ms.map((m) => m.id)]));
+    const huntersNow = new Map(
+      [...w.flockByTargetPredatorId].map(([p, ms]) => [p, ms.map((m) => m.id)]),
+    );
     const isDead = (id: number | undefined) =>
       id !== undefined && !w.objects.some((p) => p.id === id && p.vanishElapsed === null);
     const membershipChanged = (id: number) => memberSets[0].has(id) !== memberSets[1].has(id);
@@ -64,7 +74,8 @@ function simulate(seed: number): { flicker: number; flockKills: number } {
     for (const o of w.objects) {
       if (o.vanishElapsed !== null) {
         // A hunted predator that vanished this step was killed by its flock.
-        if (o.role === "predator" && o.vanishElapsed === 0 && previousHunters.has(o.id)) flockKills += 1;
+        if (o.role === "predator" && o.vanishElapsed === 0 && previousHunters.has(o.id))
+          flockKills += 1;
         continue;
       }
       const tint: Tint = o.huntingFlock ? "hunt" : o.beingHunted ? "hunted" : "none";
@@ -77,12 +88,15 @@ function simulate(seed: number): { flicker: number; flockKills: number } {
 
       // For a predator, the flock that hunts it now or hunted it before this change.
       const hunterIds = [...(huntersNow.get(o.id) ?? []), ...(previousHunters.get(o.id) ?? [])];
-      const targetDied = isDead(previousTargets.get(o.id)) || hunterIds.some((m) => isDead(previousTargets.get(m)));
+      const targetDied =
+        isDead(previousTargets.get(o.id)) || hunterIds.some((m) => isDead(previousTargets.get(m)));
       const marginSwitch = (() => {
         const memberIds = previousHunters.get(o.id);
         if (!memberIds || huntersNow.has(o.id)) return false;
         const flock = w.objects.filter((m) => memberIds.includes(m.id));
-        const nextId = [...huntersNow].find(([, ids]) => ids.some((id) => memberIds.includes(id)))?.[0];
+        const nextId = [...huntersNow].find(([, ids]) =>
+          ids.some((id) => memberIds.includes(id)),
+        )?.[0];
         const next = w.objects.find((p) => p.id === nextId);
         if (flock.length === 0 || !next) return false;
         const c = centreOf(flock);
@@ -91,7 +105,8 @@ function simulate(seed: number): { flicker: number; flockKills: number } {
         return d(next) < d(o) * (1 - FLOCK_TARGET_SWITCH_MARGIN) * 1.05;
       })();
       if (targetDied) targetDiedAt.set(o.id, frame);
-      const recentTargetDeath = frame - (targetDiedAt.get(o.id) ?? -Infinity) < FLICKER_WINDOW_FRAMES;
+      const recentTargetDeath =
+        frame - (targetDiedAt.get(o.id) ?? -Infinity) < FLICKER_WINDOW_FRAMES;
       const ruleInputChanged =
         recentTargetDeath ||
         gates[0] !== gates[1] ||
@@ -107,7 +122,9 @@ function simulate(seed: number): { flicker: number; flockKills: number } {
     gates = [gate, gates[0]];
     memberSets = [members, memberSets[0]];
     previousHunters = huntersNow;
-    previousTargets = new Map([...w.flockTargetByMemberId].map(([member, predator]) => [member, predator.id]));
+    previousTargets = new Map(
+      [...w.flockTargetByMemberId].map(([member, predator]) => [member, predator.id]),
+    );
   };
 
   let now = 0;

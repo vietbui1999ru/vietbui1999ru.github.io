@@ -49,7 +49,8 @@ export function toCardData(id: string, data: LibraryEntry, thumb?: Thumbnail): L
 /** Most recent first; undated items last, by title. */
 export function sortByRecent(cards: readonly LibraryCardData[]): LibraryCardData[] {
   return [...cards].sort((a, b) => {
-    if (a.date !== b.date) return a.date === undefined ? 1 : b.date === undefined ? -1 : b.date.localeCompare(a.date);
+    if (a.date !== b.date)
+      return a.date === undefined ? 1 : b.date === undefined ? -1 : b.date.localeCompare(a.date);
     return a.title.localeCompare(b.title);
   });
 }
@@ -86,7 +87,10 @@ export interface CardFilter {
   staplesOnly: boolean;
 }
 
-export function filterCards(cards: readonly LibraryCardData[], filter: CardFilter): LibraryCardData[] {
+export function filterCards(
+  cards: readonly LibraryCardData[],
+  filter: CardFilter,
+): LibraryCardData[] {
   return cards.filter(
     (card) =>
       (filter.status === "all" || card.status === filter.status) &&

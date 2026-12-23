@@ -30,9 +30,7 @@ describe("splitVariants", () => {
   it("skips a tldr whose parent is not published", () => {
     const { tldrs, skipped } = splitVariants([note("Blogs/orphan.tldr.md")]);
     expect(tldrs).toEqual([]);
-    expect(skipped).toEqual([
-      { relPath: "Blogs/orphan.tldr.md", reason: "parent not published" },
-    ]);
+    expect(skipped).toEqual([{ relPath: "Blogs/orphan.tldr.md", reason: "parent not published" }]);
   });
 
   it("does not treat a dotted title as a variant", () => {

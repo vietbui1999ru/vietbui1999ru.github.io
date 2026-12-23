@@ -40,7 +40,9 @@ describe("library categories", () => {
   });
 
   it("puts unlisted types after listed ones, enabled", () => {
-    const categories = libraryCategories(fixtureItems(), [{ type: "film", enabled: true }], { dev: false });
+    const categories = libraryCategories(fixtureItems(), [{ type: "film", enabled: true }], {
+      dev: false,
+    });
     expect(categories.map((c) => c.type)).toEqual(["film", "game", "book"]);
   });
 

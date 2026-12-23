@@ -17,9 +17,10 @@ afterEach(() => {
 });
 
 // Each button has its own note (a polite live region) right after it.
-const noteOf = (button: HTMLElement) => button.parentElement!.querySelector<HTMLElement>('[role="status"]')!;
+const noteOf = (button: HTMLElement) =>
+  button.parentElement!.querySelector<HTMLElement>('[role="status"]')!;
 
-const fullPens ={ predator: { count: 6, full: true }, prey: { count: 1, full: false } };
+const fullPens = { predator: { count: 6, full: true }, prey: { count: 1, full: false } };
 
 // The buttons send requests through the spawn queue (spec: ink-idle); a consumer stands in
 // for the ink island and records them with the old event names.

@@ -25,7 +25,10 @@ const gridTitles = (container: HTMLElement) =>
 describe("LibraryCollection", () => {
   it("shows a now shelf of active items above the grid", () => {
     const { container } = render(LibraryCollection, {
-      props: { type: "book", items: [card("A", { status: "active", statusLabel: "reading" }), card("B")] },
+      props: {
+        type: "book",
+        items: [card("A", { status: "active", statusLabel: "reading" }), card("B")],
+      },
     });
     const shelf = container.querySelector("[data-library-now]") as HTMLElement;
     expect(within(shelf).getByRole("link", { name: "A" })).toBeTruthy();
