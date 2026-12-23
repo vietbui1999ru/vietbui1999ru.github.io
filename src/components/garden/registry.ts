@@ -6,7 +6,7 @@ import GardenCurrently from "./GardenCurrently.svelte";
 import GardenAboutProse from "./GardenAboutProse.svelte";
 import GardenExperience from "./GardenExperience.astro";
 import GardenEducation from "./GardenEducation.astro";
-import GardenToc from "./GardenToc.svelte";
+import GardenTocBlock from "./GardenTocBlock.astro";
 import GardenBacklinks from "./GardenBacklinks.svelte";
 import { resolveBlocks, type BlockDef } from "@/lib/garden-blocks";
 import { TOC_DEFAULTS } from "@/lib/toc";
@@ -14,7 +14,7 @@ import { TOC_DEFAULTS } from "@/lib/toc";
 // Every page block: one component plus the props its note may set.
 // A new block is a component, a schema here, and a /ui-lab fixture.
 export const gardenRegistry = {
-  identity: { component: GardenIdentity, props: z.object({}).strict() },
+  identity: { component: GardenIdentity, props: z.object({}).strict(), body: true },
   focus: { component: GardenFocus, props: z.object({}).strict() },
   feed: {
     component: GardenFeed,
@@ -27,11 +27,11 @@ export const gardenRegistry = {
       .strict(),
   },
   currently: { component: GardenCurrently, props: z.object({}).strict() },
-  "about-prose": { component: GardenAboutProse, props: z.object({}).strict() },
+  "about-prose": { component: GardenAboutProse, props: z.object({}).strict(), body: true },
   experience: { component: GardenExperience, props: z.object({}).strict() },
   education: { component: GardenEducation, props: z.object({}).strict() },
   toc: {
-    component: GardenToc,
+    component: GardenTocBlock,
     props: z
       .object({
         minHeadings: z.number().int().min(0).default(TOC_DEFAULTS.minHeadings),

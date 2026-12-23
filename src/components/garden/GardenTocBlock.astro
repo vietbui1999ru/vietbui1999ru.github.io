@@ -1,0 +1,14 @@
+---
+import type { ComponentProps } from "svelte";
+import GardenToc from "./GardenToc.svelte";
+
+// Contents list as a page block. Home and About have no page container around their
+// blocks, so this one supplies its own; article layouts use GardenToc directly.
+type Props = Pick<ComponentProps<typeof GardenToc>, "headings" | "minHeadings" | "maxDepth">;
+
+const { headings, minHeadings, maxDepth } = Astro.props;
+---
+
+<div class="page-container">
+  <GardenToc {headings} {minHeadings} {maxDepth} />
+</div>

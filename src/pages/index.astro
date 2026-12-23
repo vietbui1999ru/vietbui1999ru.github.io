@@ -1,13 +1,15 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import GardenBlocks from "@/components/garden/GardenBlocks.astro";
-import { getCollection, getEntry } from "astro:content";
+import { getCollection, getEntry, render } from "astro:content";
+import { OWNER } from "@/config/owner";
 import { buildFeed } from "@/lib/garden-feed";
 import { currentlyItems } from "@/lib/library-view";
 
 // Home is a vault note: Site/Home.md lists its blocks, Site/Focus/* feeds the focus block.
 // With no Site/ folder the page renders no blocks.
 const home = await getEntry("site", "home");
+const { headings = [] } = home ? await render(home) : {};
 
 const sites = await getCollection("site");
 const areas = sites
@@ -30,13 +32,14 @@ const currently = currentlyItems(library, { dev: import.meta.env.DEV });
 ---
 
 <BaseLayout enableInkAmbient={true}>
+  <h1 class="sr-only">{OWNER.name}</h1>
   {
     home && (
       <GardenBlocks
         note="Site/Home.md"
         blocks={home.data.blocks}
         body={home.rendered?.html ?? ""}
-        context={{ areas, items, currently }}
+        context={{ areas, items, currently, headings }}
       />
     )
   }
