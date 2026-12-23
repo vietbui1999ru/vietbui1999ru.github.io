@@ -105,7 +105,9 @@ describe("each key", () => {
   }
 
   it("predator speed and prey speed scale separately", () => {
-    expect(cappedSpeed("predator", { predatorSpeedScale: 0.5 })).toBeCloseTo(cappedSpeed("predator", {}) * 0.5);
+    expect(cappedSpeed("predator", { predatorSpeedScale: 0.5 })).toBeCloseTo(
+      cappedSpeed("predator", {}) * 0.5,
+    );
     expect(cappedSpeed("prey", { preySpeedScale: 2 })).toBeCloseTo(cappedSpeed("prey", {}) * 2);
     expect(cappedSpeed("predator", { preySpeedScale: 2 })).toBeCloseTo(cappedSpeed("predator", {}));
     expect(cappedSpeed("prey", { predatorSpeedScale: 0.5 })).toBeCloseTo(cappedSpeed("prey", {}));
@@ -236,7 +238,9 @@ describe("object cap", () => {
     expect(world.objects).toHaveLength(full);
     for (const [i, a] of world.objects.entries()) {
       for (const b of world.objects.slice(i + 1)) {
-        expect(Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y)).toBeGreaterThan(a.radius + b.radius);
+        expect(
+          Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y),
+        ).toBeGreaterThan(a.radius + b.radius);
       }
     }
   });
@@ -252,13 +256,16 @@ describe("snapshot isolation", () => {
   it("the playground never uses the shared snapshot; other pages do", () => {
     expect(usesSnapshot("/playground")).toBe(false);
     expect(usesSnapshot("/playground/")).toBe(false);
-    for (const path of ["/", "/blog", "/about", "/projects/x"]) expect(usesSnapshot(path)).toBe(true);
+    for (const path of ["/", "/blog", "/about", "/projects/x"])
+      expect(usesSnapshot(path)).toBe(true);
   });
 });
 
 describe("seed", () => {
   const fingerprint = (world: World) =>
-    world.objects.map((o) => `${o.id}:${o.role}:${o.position.x.toFixed(3)},${o.position.y.toFixed(3)}`).join("|");
+    world.objects
+      .map((o) => `${o.id}:${o.role}:${o.position.x.toFixed(3)},${o.position.y.toFixed(3)}`)
+      .join("|");
 
   it("the same seed and config give the same run after a restart", () => {
     const a = makeWorld("/playground", { flockRadius: 140 }, 1);
@@ -286,7 +293,14 @@ describe("seed", () => {
 
 describe("routes and the trailing slash (#37)", () => {
   it("route profile ignores the trailing slash", () => {
-    for (const path of ["/blog", "/projects", "/playground", "/about", "/blog/post", "/projects/tool"])
+    for (const path of [
+      "/blog",
+      "/projects",
+      "/playground",
+      "/about",
+      "/blog/post",
+      "/projects/tool",
+    ])
       expect(getRouteProfile(`${path}/`)).toBe(getRouteProfile(path));
     expect(usesSnapshot("/playground/")).toBe(usesSnapshot("/playground"));
     expect(usesSnapshot("/blog/")).toBe(usesSnapshot("/blog"));

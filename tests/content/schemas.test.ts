@@ -20,9 +20,7 @@ describe("blogSchema", () => {
     expect(parsed.publish).toBe(false);
   });
   it("rejects missing title", () => {
-    expect(() =>
-      blogSchema.parse({ description: "y", date: "2026-04-16" }),
-    ).toThrow();
+    expect(() => blogSchema.parse({ description: "y", date: "2026-04-16" })).toThrow();
   });
   it("coerces date strings", () => {
     const parsed = blogSchema.parse({
@@ -94,9 +92,7 @@ describe("projectSchema", () => {
   });
 
   it("rejects missing summary", () => {
-    expect(() =>
-      projectSchema.parse({ ...base, summary: undefined }),
-    ).toThrow();
+    expect(() => projectSchema.parse({ ...base, summary: undefined })).toThrow();
   });
 
   it("coerces date strings", () => {
@@ -133,9 +129,7 @@ describe("projectSchema", () => {
   });
 
   it("rejects invalid status", () => {
-    expect(() =>
-      projectSchema.parse({ ...base, status: "unpublished" }),
-    ).toThrow();
+    expect(() => projectSchema.parse({ ...base, status: "unpublished" })).toThrow();
   });
 
   it("requires accessible labels for project media", () => {

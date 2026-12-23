@@ -58,7 +58,8 @@ export function installReadingRail(nav: HTMLElement): () => void {
     // Look inside the content first, so a heading id repeated elsewhere on the page (such as
     // the old hidden variant storage, fixed in #47) never wins; a hidden copy measures as 0.
     const byId = new Map<string, Element>();
-    for (const el of (content ?? document).querySelectorAll("[id]")) if (!byId.has(el.id)) byId.set(el.id, el);
+    for (const el of (content ?? document).querySelectorAll("[id]"))
+      if (!byId.has(el.id)) byId.set(el.id, el);
     headingTops = checkpoints.map((cp) => {
       const slug = cp.dataset.slug ?? "";
       const heading = byId.get(slug) ?? document.getElementById(slug);
@@ -73,20 +74,38 @@ export function installReadingRail(nav: HTMLElement): () => void {
   const line = () =>
     mode === "pointer"
       ? window.scrollY + pointerY
-      : readingLine({ scrollY: window.scrollY, viewportHeight: window.innerHeight, maxScroll, contentBottom });
+      : readingLine({
+          scrollY: window.scrollY,
+          viewportHeight: window.innerHeight,
+          maxScroll,
+          contentBottom,
+        });
   const target = () =>
-    readingMarkerOffset({ headingTops, checkpoints: offsets, readingLine: line(), railHeight: height });
+    readingMarkerOffset({
+      headingTops,
+      checkpoints: offsets,
+      readingLine: line(),
+      railHeight: height,
+    });
 
   /** Writes the marker and checkpoints; returns true while any checkpoint still spins. */
   const draw = (dt: number, animate: boolean) => {
     if (body.pos !== drawnPos) {
       drawnPos = body.pos;
       const ratio = height > 0 ? body.pos / height : 0;
-      if (marker) marker.style.transform = `translate3d(0, ${(body.pos - MARKER_HALF).toFixed(1)}px, 0)`;
+      if (marker)
+        marker.style.transform = `translate3d(0, ${(body.pos - MARKER_HALF).toFixed(1)}px, 0)`;
       if (passed) passed.style.transform = `scaleY(${ratio.toFixed(4)})`;
       if (upcoming) upcoming.style.transform = `scaleY(${(1 - ratio).toFixed(4)})`;
     }
-    return animator.draw(checkpoints, offsets, readingCheckpointStates(offsets, body.pos), body, dt, animate);
+    return animator.draw(
+      checkpoints,
+      offsets,
+      readingCheckpointStates(offsets, body.pos),
+      body,
+      dt,
+      animate,
+    );
   };
 
   const tick = (now: number) => {

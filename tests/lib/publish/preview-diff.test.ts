@@ -64,7 +64,10 @@ describe("tldr drafts awaiting review", () => {
     const tldr = path.join(FIXTURE, "Blogs/published-post.tldr.md");
     fs.writeFileSync(
       tldr,
-      fs.readFileSync(tldr, "utf8").replace("publish: true", "publish: false").replace("generated: true\n", ""),
+      fs
+        .readFileSync(tldr, "utf8")
+        .replace("publish: true", "publish: false")
+        .replace("generated: true\n", ""),
     );
     expect(await awaitingTldrReview(FIXTURE)).toEqual([]);
   });

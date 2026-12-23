@@ -11,8 +11,7 @@ export const UI_LAB_BLOGS: UiLabBlogFixture[] = [
   {
     slug: "designing-simulations",
     title: "Designing Interactive Simulations",
-    description:
-      "A normal-length article fixture for archive rows and filter controls.",
+    description: "A normal-length article fixture for archive rows and filter controls.",
     date: new Date("2026-02-14T00:00:00Z"),
     tags: ["simulation", "design"],
     readingTime: 8,

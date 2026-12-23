@@ -25,7 +25,12 @@ import { chromium } from "playwright";
 const base = process.argv[2] ?? "http://localhost:4321";
 const runs = Number(process.argv[3] ?? 5);
 const HOVER_MS = 150;
-const NETWORK = { offline: false, latency: 150, downloadThroughput: (9 * 1024 * 1024) / 8, uploadThroughput: (2 * 1024 * 1024) / 8 };
+const NETWORK = {
+  offline: false,
+  latency: 150,
+  downloadThroughput: (9 * 1024 * 1024) / 8,
+  uploadThroughput: (2 * 1024 * 1024) / 8,
+};
 
 // Each step: start page, the link to follow (CSS selector), and the expected path.
 // The selectors match a link with or without the trailing slash (#37), so runs before
@@ -85,7 +90,11 @@ for (const s of STEPS) {
   }
   const ready = median(results.map((r) => r.readyMs));
   totals.push(ready);
-  console.log(`| ${s[0]} -> ${s[2]} | ${ready.toFixed(0)} | ${median(results.map((r) => r.loadMs)).toFixed(0)} | ${median(results.map((r) => r.responseMs)).toFixed(0)} |`);
+  console.log(
+    `| ${s[0]} -> ${s[2]} | ${ready.toFixed(0)} | ${median(results.map((r) => r.loadMs)).toFixed(0)} | ${median(results.map((r) => r.responseMs)).toFixed(0)} |`,
+  );
 }
-console.log(`\nmedian click to DOM ready over all steps: ${median(totals).toFixed(0)} ms (${runs} runs each)`);
+console.log(
+  `\nmedian click to DOM ready over all steps: ${median(totals).toFixed(0)} ms (${runs} runs each)`,
+);
 await browser.close();

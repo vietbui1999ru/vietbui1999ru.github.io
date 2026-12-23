@@ -35,7 +35,11 @@ function addFolder(
   map: Map<string, WikilinkTarget>,
   dir: string,
   isPublished: (fm: Record<string, string | boolean>) => boolean,
-  target: (slug: string, title: string, extra: { preview: string; cover?: string }) => WikilinkTarget,
+  target: (
+    slug: string,
+    title: string,
+    extra: { preview: string; cover?: string },
+  ) => WikilinkTarget,
 ): void {
   for (const file of markdownFiles(dir)) {
     const content = fs.readFileSync(path.join(dir, file), "utf-8");
@@ -43,7 +47,10 @@ function addFolder(
     if (!isPublished(fm)) continue;
     const slug = noteId(file);
     const title = typeof fm.title === "string" && fm.title ? fm.title : slug;
-    map.set(slug, target(slug, title, { preview: previewOf(content), cover: stringField(fm.cover) }));
+    map.set(
+      slug,
+      target(slug, title, { preview: previewOf(content), cover: stringField(fm.cover) }),
+    );
   }
 }
 
@@ -73,7 +80,12 @@ export function buildSiteWikilinkIndex(vaultRoot: string): WikilinkIndex {
       path.join(vaultRoot, "Library", type),
       (fm) => fm.publish === true && fm.draft !== true,
       // A library cover is a vault file name, not a URL, so the hover card omits it.
-      (slug, title, { preview }) => ({ kind: "library", url: `/library/${type}/${slug}/`, title, preview }),
+      (slug, title, { preview }) => ({
+        kind: "library",
+        url: `/library/${type}/${slug}/`,
+        title,
+        preview,
+      }),
     );
   }
   return index;

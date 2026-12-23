@@ -20,13 +20,20 @@ describe("marker", () => {
   });
 
   it("returns 0 for a rail with no height", () => {
-    expect(markerOffset({ mode: "scroll", pointerY: 0, viewportHeight: 800 }, { top: 0, height: 0 })).toBe(0);
+    expect(
+      markerOffset({ mode: "scroll", pointerY: 0, viewportHeight: 800 }, { top: 0, height: 0 }),
+    ).toBe(0);
   });
 });
 
 describe("checkpoints", () => {
   it("marks checkpoints at or above the marker as passed", () => {
-    expect(checkpointStates([0, 120, 240, 360], 240)).toEqual(["passed", "passed", "passed", "upcoming"]);
+    expect(checkpointStates([0, 120, 240, 360], 240)).toEqual([
+      "passed",
+      "passed",
+      "passed",
+      "upcoming",
+    ]);
   });
 
   it("marks every checkpoint upcoming when the marker is above them", () => {

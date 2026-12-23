@@ -51,6 +51,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Check formatting
+        run: pnpm run fmt:check
+
+      - name: Run tests
+        run: pnpm run test
+
       - name: Cache Astro + excalidraw build artifacts
         uses: actions/cache@v4
         with:
@@ -65,6 +74,9 @@ jobs:
 
       - name: Build site
         run: pnpm run build
+
+      - name: Check built pages
+        run: pnpm run lint:pages
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

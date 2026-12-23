@@ -56,7 +56,14 @@ function fingerprint(world: World) {
   return JSON.stringify({
     rng: world.rng.state,
     population: world.population,
-    objects: world.objects.map((o) => [o.id, o.role, o.position, o.velocity, o.lives, o.vanishElapsed]),
+    objects: world.objects.map((o) => [
+      o.id,
+      o.role,
+      o.position,
+      o.velocity,
+      o.lives,
+      o.vanishElapsed,
+    ]),
   });
 }
 
@@ -81,7 +88,15 @@ describe("world", () => {
       version: 2,
       seed: 3,
       savedAt: 0,
-      objects: [{ id: 9, position: { x: 0.5, y: 0.5 }, velocity: { x: 0.01, y: 0 }, attractionValue: 1, rngState: 5 }],
+      objects: [
+        {
+          id: 9,
+          position: { x: 0.5, y: 0.5 },
+          velocity: { x: 0.01, y: 0 },
+          attractionValue: 1,
+          rngState: 5,
+        },
+      ],
     };
     restoreWorld(world, snapshot, 0);
     expect(world.objects).toHaveLength(1);
@@ -136,8 +151,14 @@ describe("invariants", () => {
       step(world, FIXED_STEP, now);
       for (const o of world.objects) {
         const values = [o.position.x, o.position.y, o.velocity.x, o.velocity.y];
-        if (values.some((v) => !Number.isFinite(v))) throw new Error(`frame ${i}: object ${o.id} is not finite`);
-        if (o.position.x < 0 || o.position.x > world.width || o.position.y < 0 || o.position.y > world.height) {
+        if (values.some((v) => !Number.isFinite(v)))
+          throw new Error(`frame ${i}: object ${o.id} is not finite`);
+        if (
+          o.position.x < 0 ||
+          o.position.x > world.width ||
+          o.position.y < 0 ||
+          o.position.y > world.height
+        ) {
           throw new Error(`frame ${i}: object ${o.id} left the viewport`);
         }
       }
@@ -174,8 +195,16 @@ describe("actions", () => {
     const ripples = world.effects.filter((effect) => effect.type === "ripple");
     expect(ripples).toHaveLength(2);
     const [predator, prey] = world.objects;
-    expect(ripples[0]).toMatchObject({ x: predator.position.x, y: predator.position.y, color: PREDATOR_SPAWN_TINT_COLOR });
-    expect(ripples[1]).toMatchObject({ x: prey.position.x, y: prey.position.y, color: PREY_SPAWN_TINT_COLOR });
+    expect(ripples[0]).toMatchObject({
+      x: predator.position.x,
+      y: predator.position.y,
+      color: PREDATOR_SPAWN_TINT_COLOR,
+    });
+    expect(ripples[1]).toMatchObject({
+      x: prey.position.x,
+      y: prey.position.y,
+      color: PREY_SPAWN_TINT_COLOR,
+    });
     run(world, Math.ceil(SPAWN_RIPPLE_LIFETIME_SECONDS / FIXED_STEP) + 1);
     expect(world.effects.some((effect) => effect.type === "ripple")).toBe(false);
   });
@@ -190,12 +219,19 @@ describe("actions", () => {
 
   it("playground spawns stay in the centred bias box until the first death, then use the whole viewport", () => {
     const world = createWorld({ pointerFine: true }, 7);
-    setGeometry(world, { width: 1280, height: 800, obstacles: [], profile: getRouteProfile("/playground") });
+    setGeometry(world, {
+      width: 1280,
+      height: 800,
+      obstacles: [],
+      profile: getRouteProfile("/playground"),
+    });
     spawnInitialBatch(world, 0);
     const margin = (1 - PLAYGROUND_SPAWN_BIAS_FRACTION) / 2;
     const inBox = (o: { position: { x: number; y: number } }) =>
-      o.position.x >= 1280 * margin && o.position.x <= 1280 * (1 - margin) &&
-      o.position.y >= 800 * margin && o.position.y <= 800 * (1 - margin);
+      o.position.x >= 1280 * margin &&
+      o.position.x <= 1280 * (1 - margin) &&
+      o.position.y >= 800 * margin &&
+      o.position.y <= 800 * (1 - margin);
     expect(world.objects.length).toBeGreaterThan(0);
     expect(world.objects.every(inBox)).toBe(true);
 
@@ -254,7 +290,10 @@ describe("calm ambient population", () => {
   });
 
   it("ignores objectCap on content pages: ambient counts and today's caps hold", () => {
-    const world = createWorld({ pointerFine: true, config: { objectCap: Infinity, startPrey: 20 } }, 9);
+    const world = createWorld(
+      { pointerFine: true, config: { objectCap: Infinity, startPrey: 20 } },
+      9,
+    );
     setGeometry(world, { width: 1280, height: 800, obstacles: [], profile: getRouteProfile("/") });
     spawnInitialBatch(world, 0);
     expect([countAlive(world, "predator"), countAlive(world, "prey")]).toEqual([
@@ -363,7 +402,12 @@ describe("manual spawn cap (#42)", () => {
 
   it("manual: the playground keeps its own limits", () => {
     const world = createWorld({ pointerFine: true }, 5);
-    setGeometry(world, { width: 1280, height: 800, obstacles: [], profile: getRouteProfile("/playground") });
+    setGeometry(world, {
+      width: 1280,
+      height: 800,
+      obstacles: [],
+      profile: getRouteProfile("/playground"),
+    });
     for (let i = 0; i < 20; i += 1) addPredator(world, 0);
     expect(countManual(world, "predator")).toBeGreaterThan(MANUAL_SPAWN_CAP);
   });
@@ -392,7 +436,15 @@ describe("manual spawn cap (#42)", () => {
   it("manual: an older snapshot without roles restores its objects as automatic", () => {
     const world = makeWorld(5);
     world.objects.length = 0;
-    const objects = [{ id: 4, position: { x: 0.5, y: 0.5 }, velocity: { x: 0, y: 0 }, attractionValue: 1, rngState: 4 }];
+    const objects = [
+      {
+        id: 4,
+        position: { x: 0.5, y: 0.5 },
+        velocity: { x: 0, y: 0 },
+        attractionValue: 1,
+        rngState: 4,
+      },
+    ];
     restoreWorld(world, { version: 2, seed: 1, savedAt: 0, objects }, 0);
     expect(world.objects).toHaveLength(1);
     expect(world.objects[0].manual).toBe(false);

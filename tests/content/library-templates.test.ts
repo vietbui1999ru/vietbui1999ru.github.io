@@ -16,6 +16,7 @@ describe("library templates", () => {
 
   it("ships a sample .base file with a view per type", () => {
     const base = fs.readFileSync(path.join(DIR, "library.base"), "utf-8");
-    for (const type of ["game", "book", "film", "recipe"]) expect(base).toContain(`type == "${type}"`);
+    for (const type of ["game", "book", "film", "recipe"])
+      expect(base).toContain(`type == "${type}"`);
   });
 });

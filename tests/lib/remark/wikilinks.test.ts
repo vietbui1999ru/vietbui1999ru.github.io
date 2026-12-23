@@ -11,9 +11,7 @@ const index: WikilinkIndex = {
   projects: new Map([
     ["stripe-mrr", { kind: "project", url: "/projects/stripe-mrr", title: "Stripe MRR" }],
   ]),
-  thoughts: new Map([
-    ["an-idea", { kind: "thought", url: "/thoughts#an-idea", title: "An Idea" }],
-  ]),
+  thoughts: new Map([["an-idea", { kind: "thought", url: "/thoughts#an-idea", title: "An Idea" }]]),
   roles: new Map(),
   education: new Map(),
   gallery: new Map(),

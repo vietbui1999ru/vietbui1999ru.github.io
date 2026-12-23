@@ -13,7 +13,8 @@ const bytesPerSecond = (kbps) => (kbps * 1024) / 8;
 
 /** CDP parameters for Network.emulateNetworkConditions, or null for no throttling. */
 export function netConditions(name = "none") {
-  if (!(name in NET_PROFILES)) throw new Error(`unknown NET profile "${name}"; use ${Object.keys(NET_PROFILES).join(" or ")}`);
+  if (!(name in NET_PROFILES))
+    throw new Error(`unknown NET profile "${name}"; use ${Object.keys(NET_PROFILES).join(" or ")}`);
   const profile = NET_PROFILES[name];
   if (!profile) return null;
   return {

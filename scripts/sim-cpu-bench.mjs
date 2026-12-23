@@ -19,7 +19,11 @@
 import { chromium } from "playwright";
 const proxyUrl = process.env.HTTPS_PROXY ? new URL(process.env.HTTPS_PROXY) : null;
 const proxy = proxyUrl
-  ? { server: `${proxyUrl.protocol}//${proxyUrl.host}`, username: decodeURIComponent(proxyUrl.username), password: decodeURIComponent(proxyUrl.password) }
+  ? {
+      server: `${proxyUrl.protocol}//${proxyUrl.host}`,
+      username: decodeURIComponent(proxyUrl.username),
+      password: decodeURIComponent(proxyUrl.password),
+    }
   : undefined;
 const browser = await chromium.launch({ proxy });
 const BASE = process.argv[2] ?? "https://vietbui1999ru.github.io";
@@ -35,14 +39,21 @@ async function sample(sim, rate, path) {
   await cdp.send("Emulation.setCPUThrottlingRate", { rate });
   await page.goto(BASE + path, { waitUntil: "load" });
   await page.waitForTimeout(2000);
-  const m = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]));
+  const m = async () =>
+    Object.fromEntries(
+      (await cdp.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]),
+    );
   const a = await m();
   await page.waitForTimeout(5000);
   const b = await m();
   const objects = await page.evaluate(() => !!document.querySelector("canvas.ink-ambient-canvas"));
   await ctx.close();
   // Busy share of the main thread, in percent of wall time (throttled time counts as busy).
-  return { task: ((b.TaskDuration - a.TaskDuration) / 5) * 100, script: ((b.ScriptDuration - a.ScriptDuration) / 5) * 100, canvas: objects };
+  return {
+    task: ((b.TaskDuration - a.TaskDuration) / 5) * 100,
+    script: ((b.ScriptDuration - a.ScriptDuration) / 5) * 100,
+    canvas: objects,
+  };
 }
 
 for (const rate of [1, 4]) {

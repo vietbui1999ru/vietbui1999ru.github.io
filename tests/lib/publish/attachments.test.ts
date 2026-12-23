@@ -11,6 +11,10 @@ let tmp: string;
 beforeEach(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "publish-attach-"));
   fs.cpSync(FIXTURE, tmp, { recursive: true });
+  // A checkout or copy sets file times in any order. Make the SVG newer than its drawing.
+  const svg = path.join(tmp, "Attachments", "diagram.excalidraw.svg");
+  const later = new Date(Date.now() + 60_000);
+  fs.utimesSync(svg, later, later);
 });
 
 afterEach(() => {

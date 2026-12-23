@@ -32,7 +32,10 @@ const index: WikilinkIndex = {
 
 async function linkFor(md: string, idx: WikilinkIndex = index) {
   const tree: any = unified().use(remarkParse).parse(md);
-  await unified().use(remarkParse).use(remarkWikilinks, { index: idx, onDead: () => {} }).run(tree);
+  await unified()
+    .use(remarkParse)
+    .use(remarkWikilinks, { index: idx, onDead: () => {} })
+    .run(tree);
   return tree.children[0].children[1];
 }
 

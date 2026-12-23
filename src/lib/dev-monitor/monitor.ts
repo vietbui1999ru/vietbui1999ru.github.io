@@ -135,8 +135,12 @@ function trackPerf(panel: Panel, add: Add) {
   // The resource buffer holds 250 entries by default; unbundled dev modules fill it on
   // the first load, and later entries would be dropped (weight would read 0).
   performance.setResourceTimingBufferSize?.(2000);
-  const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-  const fcp = performance.getEntriesByType("paint").find((e) => e.name === "first-contentful-paint");
+  const nav = performance.getEntriesByType("navigation")[0] as
+    | PerformanceNavigationTiming
+    | undefined;
+  const fcp = performance
+    .getEntriesByType("paint")
+    .find((e) => e.name === "first-contentful-paint");
   let lcp: number | null = null;
   const showLoad = () =>
     panel.set(
@@ -154,7 +158,8 @@ function trackPerf(panel: Panel, add: Add) {
   const longTasks = supports("longtask");
   if (longTasks) {
     new PerformanceObserver((list) => {
-      for (const e of list.getEntries()) pushCapped(tasks, { start: e.startTime, duration: e.duration }, 200);
+      for (const e of list.getEntries())
+        pushCapped(tasks, { start: e.startTime, duration: e.duration }, 200);
     }).observe({ type: "longtask", buffered: true });
   }
 
@@ -171,7 +176,11 @@ function trackPerf(panel: Panel, add: Add) {
     panel.set("weight", `${kb(bytes)} (js ${kb(js)}) since ${since ? "last switch" : "load"}`);
     if (!longTasks) return panel.set("main", "-");
     const busy = busyShare(tasks, now(), BUSY_WINDOW_MS);
-    panel.set("main", `${busy.ms} ms long tasks in 5 s (${Math.round(busy.share * 100)}%)`, busy.share > 0.25 ? "warn" : "info");
+    panel.set(
+      "main",
+      `${busy.ms} ms long tasks in 5 s (${Math.round(busy.share * 100)}%)`,
+      busy.share > 0.25 ? "warn" : "info",
+    );
   }, 1000);
 }
 
@@ -275,24 +284,25 @@ function watchEvents(add: Add, panel: Panel) {
   addEventListener("popstate", () => add("route", `popstate ${location.pathname}`));
 
   // Resource timing gives status for every request, prefetches included (Chromium 109+).
-  if (supports("resource")) new PerformanceObserver((list) => {
-    for (const entry of list.getEntries() as (PerformanceResourceTiming & {
-      responseStatus?: number;
-    })[]) {
-      panel.countRequest();
-      const status = entry.responseStatus ?? 0;
-      const name = entry.name.replace(location.origin, "");
-      const cls = statusClass(status);
-      // Dev-server modules (Vite, the Astro toolbar) are noise unless they fail.
-      if (cls === "ok" && DEV_INTERNAL.test(name)) continue;
-      if (cls === "ok" && entry.duration < 300 && entry.initiatorType !== "link") continue;
-      add(
-        "net",
-        `${status || "?"} ${entry.initiatorType} ${name} ${Math.round(entry.duration)}ms`,
-        LEVEL[cls],
-      );
-    }
-  }).observe({ type: "resource", buffered: true });
+  if (supports("resource"))
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceResourceTiming & {
+        responseStatus?: number;
+      })[]) {
+        panel.countRequest();
+        const status = entry.responseStatus ?? 0;
+        const name = entry.name.replace(location.origin, "");
+        const cls = statusClass(status);
+        // Dev-server modules (Vite, the Astro toolbar) are noise unless they fail.
+        if (cls === "ok" && DEV_INTERNAL.test(name)) continue;
+        if (cls === "ok" && entry.duration < 300 && entry.initiatorType !== "link") continue;
+        add(
+          "net",
+          `${status || "?"} ${entry.initiatorType} ${name} ${Math.round(entry.duration)}ms`,
+          LEVEL[cls],
+        );
+      }
+    }).observe({ type: "resource", buffered: true });
 
   addEventListener(
     "error",

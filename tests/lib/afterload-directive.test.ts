@@ -5,7 +5,11 @@ import afterload, { IDLE_CAP_MS, LOAD_CAP_MS, NO_IDLE_DELAY_MS } from "@/lib/dir
 function setup() {
   const hydrate = vi.fn(async () => {});
   const load = vi.fn(async () => hydrate);
-  return { hydrate, load, run: () => afterload(load, { name: "InkAmbient", value: true }, document.createElement("div")) };
+  return {
+    hydrate,
+    load,
+    run: () => afterload(load, { name: "InkAmbient", value: true }, document.createElement("div")),
+  };
 }
 
 let readyState: DocumentReadyState = "loading";

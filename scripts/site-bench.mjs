@@ -33,9 +33,19 @@ const median = (xs) => {
 
 const OBSERVE = () => {
   window.__perf = { lcp: 0, cls: 0, longTasks: [] };
-  new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__perf.lcp = e.startTime))).observe({ type: "largest-contentful-paint", buffered: true });
-  new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!e.hadRecentInput) window.__perf.cls += e.value; })).observe({ type: "layout-shift", buffered: true });
-  new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__perf.longTasks.push({ start: e.startTime, dur: e.duration }))).observe({ type: "longtask", buffered: true });
+  new PerformanceObserver((l) =>
+    l.getEntries().forEach((e) => (window.__perf.lcp = e.startTime)),
+  ).observe({ type: "largest-contentful-paint", buffered: true });
+  new PerformanceObserver((l) =>
+    l.getEntries().forEach((e) => {
+      if (!e.hadRecentInput) window.__perf.cls += e.value;
+    }),
+  ).observe({ type: "layout-shift", buffered: true });
+  new PerformanceObserver((l) =>
+    l
+      .getEntries()
+      .forEach((e) => window.__perf.longTasks.push({ start: e.startTime, dur: e.duration })),
+  ).observe({ type: "longtask", buffered: true });
   document.addEventListener("astro:page-load", () => (window.__pageLoadAt = performance.now()));
 };
 
@@ -56,14 +66,19 @@ async function idle(page, ms) {
       };
       requestAnimationFrame(f);
     });
-    const blocking = window.__perf.longTasks.slice(before).reduce((s, t) => s + Math.max(0, t.dur - 50), 0);
+    const blocking = window.__perf.longTasks
+      .slice(before)
+      .reduce((s, t) => s + Math.max(0, t.dur - 50), 0);
     return { fps: (frames * 1000) / (performance.now() - t0), worstFrame: worst, blocking };
   }, ms);
 }
 
 async function run(browser, { sim, throttle }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  await context.addInitScript(([sim]) => localStorage.setItem("ink-ambient", sim ? "on" : "off"), [sim]);
+  await context.addInitScript(
+    ([sim]) => localStorage.setItem("ink-ambient", sim ? "on" : "off"),
+    [sim],
+  );
   await context.addInitScript(OBSERVE);
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
@@ -99,15 +114,30 @@ async function run(browser, { sim, throttle }) {
 
   // Click through the top nav links with the client router; time each click to astro:page-load.
   await cdp.send("Network.setCacheDisabled", { cacheDisabled: false });
-  const hrefs = await page.evaluate(() => [...new Set([...document.querySelectorAll("nav a[href^='/']")].map((a) => a.getAttribute("href")))].filter((h) => h !== "/" && !h.startsWith("/playground")).slice(0, 6));
+  const hrefs = await page.evaluate(() =>
+    [
+      ...new Set(
+        [...document.querySelectorAll("nav a[href^='/']")].map((a) => a.getAttribute("href")),
+      ),
+    ]
+      .filter((h) => h !== "/" && !h.startsWith("/playground"))
+      .slice(0, 6),
+  );
   const navTimes = {};
   for (const href of [...hrefs, "/"]) {
     await page.evaluate(() => (window.__pageLoadAt = 0));
     const link = page.locator(`nav a[href='${href}']`).first();
     const t0 = await page.evaluate(() => performance.now());
     if (await link.count()) await link.click();
-    else await page.evaluate((h) => { const a = Object.assign(document.createElement("a"), { href: h }); document.body.append(a); a.click(); }, href);
-    await page.waitForFunction(() => window.__pageLoadAt > 0, null, { timeout: 15000 }).catch(() => {});
+    else
+      await page.evaluate((h) => {
+        const a = Object.assign(document.createElement("a"), { href: h });
+        document.body.append(a);
+        a.click();
+      }, href);
+    await page
+      .waitForFunction(() => window.__pageLoadAt > 0, null, { timeout: 15000 })
+      .catch(() => {});
     const t1 = await page.evaluate(() => window.__pageLoadAt);
     navTimes[href] = t1 ? t1 - t0 : null;
     await page.waitForTimeout(600);
@@ -125,7 +155,18 @@ async function run(browser, { sim, throttle }) {
   });
 
   await context.close();
-  return { ...load, idleFps: homeIdle.fps, idleWorstFrame: homeIdle.worstFrame, idleBlocking: homeIdle.blocking, navTimes, navMedian: median(Object.values(navTimes)), afterNavFps: afterNavIdle.fps, afterNavBlocking: afterNavIdle.blocking, clickLatency, errors: errors.length };
+  return {
+    ...load,
+    idleFps: homeIdle.fps,
+    idleWorstFrame: homeIdle.worstFrame,
+    idleBlocking: homeIdle.blocking,
+    navTimes,
+    navMedian: median(Object.values(navTimes)),
+    afterNavFps: afterNavIdle.fps,
+    afterNavBlocking: afterNavIdle.blocking,
+    clickLatency,
+    errors: errors.length,
+  };
 }
 
 // The sandbox proxy needs its credentials passed separately; Chromium ignores them in the URL.
@@ -133,21 +174,32 @@ async function run(browser, { sim, throttle }) {
 const isLocal = ["127.0.0.1", "localhost"].includes(new URL(BASE).hostname);
 const proxyUrl = process.env.HTTPS_PROXY && !isLocal ? new URL(process.env.HTTPS_PROXY) : null;
 const proxy = proxyUrl
-  ? { server: `${proxyUrl.protocol}//${proxyUrl.host}`, username: decodeURIComponent(proxyUrl.username), password: decodeURIComponent(proxyUrl.password) }
+  ? {
+      server: `${proxyUrl.protocol}//${proxyUrl.host}`,
+      username: decodeURIComponent(proxyUrl.username),
+      password: decodeURIComponent(proxyUrl.password),
+    }
   : undefined;
 const browser = await chromium.launch({ proxy });
-const throttles = process.env.CPU === "1x" ? [false] : process.env.CPU === "4x" ? [true] : [false, true];
+const throttles =
+  process.env.CPU === "1x" ? [false] : process.env.CPU === "4x" ? [true] : [false, true];
 const sims = process.env.SIM_ORDER === "off-first" ? [false, true] : [true, false];
 for (const throttle of throttles) {
   for (const sim of sims) {
     const runs = [];
     for (let i = 0; i < RUNS; i++) runs.push(await run(browser, { sim, throttle }));
-    const keys = Object.keys(runs[0]).filter((k) => typeof runs[0][k] === "number" || runs[0][k] === null);
+    const keys = Object.keys(runs[0]).filter(
+      (k) => typeof runs[0][k] === "number" || runs[0][k] === null,
+    );
     const out = Object.fromEntries(keys.map((k) => [k, median(runs.map((r) => r[k]))]));
     const navPages = Object.keys(runs[0].navTimes);
-    out.navPerPage = Object.fromEntries(navPages.map((p) => [p, median(runs.map((r) => r.navTimes[p]))]));
+    out.navPerPage = Object.fromEntries(
+      navPages.map((p) => [p, median(runs.map((r) => r.navTimes[p]))]),
+    );
     out.errors = runs.reduce((s, r) => s + r.errors, 0);
-    console.log(JSON.stringify({ cpu: throttle ? "4x" : "1x", net: NET, sim: sim ? "on" : "off", ...out }));
+    console.log(
+      JSON.stringify({ cpu: throttle ? "4x" : "1x", net: NET, sim: sim ? "on" : "off", ...out }),
+    );
   }
 }
 await browser.close();

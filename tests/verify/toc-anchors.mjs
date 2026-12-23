@@ -18,9 +18,7 @@ if (tocStart === -1) {
 }
 // The TOC lists are the links that follow the marker, up to the next closing </nav> or </details>.
 const rest = html.slice(tocStart);
-const end = Math.min(
-  ...["</nav>", "</details>"].map((t) => rest.indexOf(t)).filter((i) => i > 0),
-);
+const end = Math.min(...["</nav>", "</details>"].map((t) => rest.indexOf(t)).filter((i) => i > 0));
 const links = [...rest.slice(0, end).matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
 const unique = [...new Set(links)];
 

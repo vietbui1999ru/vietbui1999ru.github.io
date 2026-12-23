@@ -23,10 +23,7 @@ beforeAll(() => {
     path.join(tmp, "Blogs", `${LINUX}.md`),
     publishedPost(LINUX, `Read [[${QA}]] first.`),
   );
-  fs.writeFileSync(
-    path.join(tmp, "Blogs", `${QA}.md`),
-    publishedPost(QA, `Back to [[${LINUX}]].`),
-  );
+  fs.writeFileSync(path.join(tmp, "Blogs", `${QA}.md`), publishedPost(QA, `Back to [[${LINUX}]].`));
 });
 
 afterAll(() => {

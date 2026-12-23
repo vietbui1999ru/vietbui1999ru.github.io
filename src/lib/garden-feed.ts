@@ -24,7 +24,9 @@ function libraryFeedItems(items: LibraryLike[]): FeedItem[] {
     const date = item.data.finished ?? item.data.started;
     const written = (item.body ?? "").trim() !== "";
     if (!item.data.publish || item.data.draft || !date || !written) return [];
-    return [{ kind: "library" as const, title: item.data.title, date, href: `/library/${item.id}/` }];
+    return [
+      { kind: "library" as const, title: item.data.title, date, href: `/library/${item.id}/` },
+    ];
   });
 }
 

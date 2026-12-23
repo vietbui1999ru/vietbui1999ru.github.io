@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getRouteProfile, MOUSE_HIT_SLOP, TOUCH_DRAG_THRESHOLD, TOUCH_HIT_SLOP } from "@/lib/ink-ambient/config";
+import {
+  getRouteProfile,
+  MOUSE_HIT_SLOP,
+  TOUCH_DRAG_THRESHOLD,
+  TOUCH_HIT_SLOP,
+} from "@/lib/ink-ambient/config";
 import { acceptsPointer, dragThreshold, findGrabTarget } from "@/lib/ink-ambient/input";
 import { isInteractiveTarget } from "@/lib/ink-ambient/obstacles";
 import { createWorld, setGeometry, spawnInitialBatch } from "@/lib/ink-ambient/world";

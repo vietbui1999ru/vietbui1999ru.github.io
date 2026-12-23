@@ -21,8 +21,14 @@ if (active) {
   check(active.includes('data-library-detail="book"'), "active: no detail marker");
   check(active.includes("PLACEHOLDER author · 2001 · 8/10"), "active: meta line missing");
   check(active.includes("data-library-progress"), "active: progress bar missing");
-  check(/<img[^>]+src="\/_astro\/[^"]+\.webp"[^>]*data-library-cover/.test(active), "active: resized cover missing");
-  check(active.includes('href="/library/book/placeholder-book-done/"'), "active: backlink from the done book missing");
+  check(
+    /<img[^>]+src="\/_astro\/[^"]+\.webp"[^>]*data-library-cover/.test(active),
+    "active: resized cover missing",
+  );
+  check(
+    active.includes('href="/library/book/placeholder-book-done/"'),
+    "active: backlink from the done book missing",
+  );
 }
 
 const done = page("book/placeholder-book-done");
@@ -37,7 +43,11 @@ if (done) {
 const game = page("game/placeholder-game-done");
 check(game?.includes("Switch · 7/10") ?? false, "game: platform and rating missing from meta");
 
-for (const hidden of ["book/placeholder-book-unpublished", "recipe/placeholder-recipe-draft-done", "film/placeholder-film-done"]) {
+for (const hidden of [
+  "book/placeholder-book-unpublished",
+  "recipe/placeholder-recipe-draft-done",
+  "film/placeholder-film-done",
+]) {
   check(page(hidden) === null, `hidden item has a page: ${hidden}`);
 }
 

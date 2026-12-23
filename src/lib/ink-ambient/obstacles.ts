@@ -13,8 +13,7 @@ export function collectObstacles(root: ParentNode = document): Rect[] {
   const unique = new Set<Element>();
   const obstacles: Rect[] = [];
   for (const element of elements) {
-    if (unique.has(element) || element.getAttribute("aria-hidden") === "true")
-      continue;
+    if (unique.has(element) || element.getAttribute("aria-hidden") === "true") continue;
     unique.add(element);
     const rect = element.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) continue;
@@ -23,9 +22,7 @@ export function collectObstacles(root: ParentNode = document): Rect[] {
       y: rect.top,
       width: rect.width,
       height: rect.height,
-      kind:
-        element.getAttribute("data-ink-obstacle") ??
-        element.tagName.toLowerCase(),
+      kind: element.getAttribute("data-ink-obstacle") ?? element.tagName.toLowerCase(),
       fixed:
         getComputedStyle(element).position === "fixed" ||
         getComputedStyle(element).position === "sticky",
@@ -44,9 +41,7 @@ export function isInteractiveTarget(target: EventTarget | null): boolean {
 }
 
 export function hasTextSelection(): boolean {
-  return (
-    typeof window !== "undefined" && Boolean(window.getSelection()?.toString())
-  );
+  return typeof window !== "undefined" && Boolean(window.getSelection()?.toString());
 }
 
 export function hasOpenModal(root: ParentNode = document): boolean {

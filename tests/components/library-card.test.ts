@@ -78,7 +78,9 @@ describe("LibraryCard", () => {
     cleanup();
     const dropped = render(LibraryCard, { props: { item: card({ status: "dropped" }) } });
     expect(dropped.container.querySelector("[data-status-band] svg")).toBeNull();
-    expect(screen.getByRole("link", { name: "PLACEHOLDER Book" }).className).toContain("line-through");
+    expect(screen.getByRole("link", { name: "PLACEHOLDER Book" }).className).toContain(
+      "line-through",
+    );
   });
 
   it("marks a draft", () => {

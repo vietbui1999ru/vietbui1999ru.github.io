@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "ignorePatterns": [
+    "src/content/**",
+    "src/assets/library/**",
+    "vendor/**",
+    "public/**",
+    "design/**",
+    "docs/**",
+    "tests/fixtures/**",
+    "*.md"
+  ]
+}

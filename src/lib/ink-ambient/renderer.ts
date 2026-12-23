@@ -153,11 +153,17 @@ export class InkRenderer {
         this.context.fillStyle = PREY_SPAWN_TINT_COLOR;
         this.context.fillRect(-SPRITE_SIZE / 2, -SPRITE_SIZE / 2, SPRITE_SIZE, SPRITE_SIZE);
       } else {
-        const tintAlpha = clamp(1 - (now - object.spawnAt) / 1000 / SPAWN_TINT_DURATION_SECONDS, 0, 1);
+        const tintAlpha = clamp(
+          1 - (now - object.spawnAt) / 1000 / SPAWN_TINT_DURATION_SECONDS,
+          0,
+          1,
+        );
         if (tintAlpha > 0) {
           this.context.globalCompositeOperation = "source-atop";
           this.context.globalAlpha = baseAlpha * tintAlpha;
-          this.context.fillStyle = isPenLike(object) ? PREDATOR_SPAWN_TINT_COLOR : PREY_SPAWN_TINT_COLOR;
+          this.context.fillStyle = isPenLike(object)
+            ? PREDATOR_SPAWN_TINT_COLOR
+            : PREY_SPAWN_TINT_COLOR;
           this.context.fillRect(-SPRITE_SIZE / 2, -SPRITE_SIZE / 2, SPRITE_SIZE, SPRITE_SIZE);
         }
       }
@@ -197,7 +203,12 @@ export class InkRenderer {
   // whose alpha rounds to the same TRAIL_ALPHA_STEP band share one stroke: one
   // stroke per segment overlapped its round caps at every joint, which showed
   // as darker dots along the line.
-  private drawTrail(object: InkObject, obstacles: readonly Rect[], fadeMultiplier: number, scale: number): void {
+  private drawTrail(
+    object: InkObject,
+    obstacles: readonly Rect[],
+    fadeMultiplier: number,
+    scale: number,
+  ): void {
     if (object.trail.length === 0) return;
     const tip = tipPosition(object);
     const chain: Array<{ x: number; y: number; age: number }> = [
@@ -218,10 +229,13 @@ export class InkRenderer {
       const lifeT = Math.min(1, Math.max(0, 1 - (a.age + b.age) / 2 / maxAge));
       const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const localOpacity =
-        lifeT > 0 ? obstacleOpacity({ position: midpoint, radius: object.radius * 0.3 }, obstacles) : 0;
+        lifeT > 0
+          ? obstacleOpacity({ position: midpoint, radius: object.radius * 0.3 }, obstacles)
+          : 0;
       const alpha = object.opacity * 0.5 * lifeT * localOpacity * fadeMultiplier;
       const next = alpha <= 0.01 ? 0 : Math.max(1, Math.round(alpha / TRAIL_ALPHA_STEP));
-      const from = index === 0 ? a : { x: (chain[index - 1].x + a.x) / 2, y: (chain[index - 1].y + a.y) / 2 };
+      const from =
+        index === 0 ? a : { x: (chain[index - 1].x + a.x) / 2, y: (chain[index - 1].y + a.y) / 2 };
       const to = index === last ? b : midpoint;
       if (next !== band) {
         if (band > 0) this.context.stroke();
@@ -278,7 +292,10 @@ export class InkRenderer {
     const radius = effect.radius * fraction;
     // Fade like the object it came from (its own radius), not the whole ring,
     // so a ring that spawns near the nav still shows.
-    const opacity = obstacleOpacity({ position: { x: effect.x, y: effect.y }, radius: effect.radius }, obstacles);
+    const opacity = obstacleOpacity(
+      { position: { x: effect.x, y: effect.y }, radius: effect.radius },
+      obstacles,
+    );
     const alpha = (1 - t) * SPAWN_RIPPLE_ALPHA * opacity;
     if (alpha <= 0.01) return;
     this.context.save();

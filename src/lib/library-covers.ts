@@ -36,7 +36,11 @@ export function hiddenLibraryNotes(vaultRoot: string, { dev }: { dev: boolean })
  * `destDir`, so Astro's image pipeline can import and resize them. Runs at
  * config load, before the build reads `src/`. Returns the copied file names.
  */
-export function copyLibraryCovers(vaultRoot: string, destDir: string, { dev }: { dev: boolean }): string[] {
+export function copyLibraryCovers(
+  vaultRoot: string,
+  destDir: string,
+  { dev }: { dev: boolean },
+): string[] {
   // Start empty each run, so a cover copied by an earlier dev run never reaches a production build.
   fs.rmSync(destDir, { recursive: true, force: true });
   const library = path.join(vaultRoot, "Library");

@@ -58,7 +58,12 @@ export interface SwitchBreakdown {
 /** Splits a switch into fetch, swap and paint, in whole ms; null if a mark is missing or out of order. */
 export function switchBreakdown(marks: SwitchMarks): SwitchBreakdown | null {
   const { start, fetched, swapped, painted } = marks;
-  if (start === undefined || fetched === undefined || swapped === undefined || painted === undefined)
+  if (
+    start === undefined ||
+    fetched === undefined ||
+    swapped === undefined ||
+    painted === undefined
+  )
     return null;
   if (!(start <= fetched && fetched <= swapped && swapped <= painted)) return null;
   return {
@@ -84,7 +89,11 @@ export interface Task {
 }
 
 /** Long-task time inside the window that ends at `now`, in ms and as a share (0 to 1) of the window. */
-export function busyShare(tasks: Task[], now: number, windowMs: number): { ms: number; share: number } {
+export function busyShare(
+  tasks: Task[],
+  now: number,
+  windowMs: number,
+): { ms: number; share: number } {
   const from = now - windowMs;
   let ms = 0;
   for (const { start, duration } of tasks) {

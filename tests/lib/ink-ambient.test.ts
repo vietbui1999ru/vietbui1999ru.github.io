@@ -624,7 +624,12 @@ describe("Continuous targeting", () => {
     const samePredator = object(4, 1, 0);
     samePredator.role = "predator";
 
-    const nearest = findNearestOpponent(predator, [predator, farPrey, nearGrabbedPrey, samePredator]);
+    const nearest = findNearestOpponent(predator, [
+      predator,
+      farPrey,
+      nearGrabbedPrey,
+      samePredator,
+    ]);
     expect(nearest?.id).toBe(3);
   });
 
@@ -826,8 +831,18 @@ describe("Flock detection and target selection", () => {
     expect(assignment.huntingFlockIds).toEqual(new Set([1, 2, 3]));
     expect(assignment.beingHuntedIds).toEqual(new Set([4]));
     expect(assignment.targetByMemberId.get(1)?.id).toBe(4);
-    expect(assignment.flockByMemberId.get(1)?.map((m) => m.id).sort()).toEqual([1, 2, 3]);
-    expect(assignment.flockByTargetPredatorId.get(4)?.map((m) => m.id).sort()).toEqual([1, 2, 3]);
+    expect(
+      assignment.flockByMemberId
+        .get(1)
+        ?.map((m) => m.id)
+        .sort(),
+    ).toEqual([1, 2, 3]);
+    expect(
+      assignment.flockByTargetPredatorId
+        .get(4)
+        ?.map((m) => m.id)
+        .sort(),
+    ).toEqual([1, 2, 3]);
   });
 });
 
@@ -862,7 +877,12 @@ describe("Flock rest after a kill", () => {
     const target = predator(4, 100, 0, 3); // 20 px from member 3: inside the kill distance
     const bystander = predator(5, -20, 0, 1); // 20 px from member 1, chasing the flock
     world.objects = [...members, target, bystander];
-    const frame = { dt: 1 / 60, now: 0, wasVanishing: new Set<number>(), catches: resolveCatches([]) };
+    const frame = {
+      dt: 1 / 60,
+      now: 0,
+      wasVanishing: new Set<number>(),
+      catches: resolveCatches([]),
+    };
     for (let i = 0; i < 3; i += 1) {
       assignFlocks(world, frame);
       flockKills(world, frame);
@@ -897,8 +917,29 @@ describe("Flock target hold (#14)", () => {
     const a = predator(4, 300, 0);
     const b = predator(5, 300, 0);
     const objects = [...members, a, b];
-    expect(heldFlockTarget(members, new Map([[1, b], [2, b], [3, a]]), objects)?.id).toBe(5);
-    expect(heldFlockTarget(members, new Map([[1, b], [2, b], [3, a], [6, a]]), objects)?.id).toBe(4);
+    expect(
+      heldFlockTarget(
+        members,
+        new Map([
+          [1, b],
+          [2, b],
+          [3, a],
+        ]),
+        objects,
+      )?.id,
+    ).toBe(5);
+    expect(
+      heldFlockTarget(
+        members,
+        new Map([
+          [1, b],
+          [2, b],
+          [3, a],
+          [6, a],
+        ]),
+        objects,
+      )?.id,
+    ).toBe(4);
   });
 
   it("flock target switch: keeps the held predator unless the nearest is more than the margin closer", () => {

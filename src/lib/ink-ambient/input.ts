@@ -1,6 +1,11 @@
 // Input rules for grabbing objects, shared by mouse, touch and pen. Framework-free,
 // so they can be tested without a browser (issue #26).
-import { MOUSE_DRAG_THRESHOLD, MOUSE_HIT_SLOP, TOUCH_DRAG_THRESHOLD, TOUCH_HIT_SLOP } from "./config";
+import {
+  MOUSE_DRAG_THRESHOLD,
+  MOUSE_HIT_SLOP,
+  TOUCH_DRAG_THRESHOLD,
+  TOUCH_HIT_SLOP,
+} from "./config";
 import type { InkObject } from "./types";
 
 const ACCEPTED_POINTERS = new Set(["mouse", "touch", "pen"]);

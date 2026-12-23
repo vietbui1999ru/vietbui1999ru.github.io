@@ -58,12 +58,14 @@ describe("describeElement", () => {
 
 describe("switchBreakdown", () => {
   it("splits a switch into fetch, swap and paint, in whole ms", () => {
-    expect(switchBreakdown({ start: 100, fetched: 240.4, swapped: 262.6, painted: 300.2 })).toEqual({
-      total: 200,
-      fetch: 140,
-      swap: 22,
-      paint: 38,
-    });
+    expect(switchBreakdown({ start: 100, fetched: 240.4, swapped: 262.6, painted: 300.2 })).toEqual(
+      {
+        total: 200,
+        fetch: 140,
+        swap: 22,
+        paint: 38,
+      },
+    );
   });
 
   it("is null when a mark is missing or out of order", () => {

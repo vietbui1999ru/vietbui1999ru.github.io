@@ -15,7 +15,8 @@ import { DEFAULT_SIM_CONFIG } from "@/lib/ink-ambient/sim-config";
 // Records every panel event, and opens the panel (jsdom has no matchMedia, so it starts collapsed).
 async function setup() {
   const events: Array<{ type: string; detail: unknown }> = [];
-  const record = (event: Event) => events.push({ type: event.type, detail: (event as CustomEvent).detail });
+  const record = (event: Event) =>
+    events.push({ type: event.type, detail: (event as CustomEvent).detail });
   window.addEventListener(CONFIG_EVENT, record);
   window.addEventListener(RESTART_EVENT, record);
   cleanups.push(() => {
@@ -31,16 +32,25 @@ async function setup() {
 const cleanups: Array<() => void> = [];
 afterEach(() => cleanups.splice(0).forEach((fn) => fn()));
 
-vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+vi.stubGlobal("matchMedia", (query: string) => ({
+  matches: false,
+  media: query,
+  addEventListener() {},
+  removeEventListener() {},
+}));
 
 describe("controls", () => {
   it("renders every control with a label and its current value", async () => {
     await setup();
     for (const control of RANGE_CONTROLS) {
-      const input = screen.getByLabelText(new RegExp(control.label.replace(/[()]/g, "\\$&"))) as HTMLInputElement;
+      const input = screen.getByLabelText(
+        new RegExp(control.label.replace(/[()]/g, "\\$&")),
+      ) as HTMLInputElement;
       expect(input.type).toBe("range");
       expect(Number(input.value)).toBeCloseTo(DEFAULT_SIM_CONFIG[control.key] as number);
-      expect(input.closest("div")!.querySelector("[data-value]")!.textContent).toBe(String(Number((DEFAULT_SIM_CONFIG[control.key] as number).toFixed(2))));
+      expect(input.closest("div")!.querySelector("[data-value]")!.textContent).toBe(
+        String(Number((DEFAULT_SIM_CONFIG[control.key] as number).toFixed(2))),
+      );
     }
     expect(screen.getByLabelText(/object cap/)).toBeTruthy();
     expect(screen.getByLabelText(/^seed$/)).toBeTruthy();
@@ -91,10 +101,16 @@ describe("frame budget", () => {
   it("warns only above FRAME_BUDGET_MS", async () => {
     await setup();
     const status = screen.getByRole("status");
-    await fireEvent(window, new CustomEvent(STATS_EVENT, { detail: { objects: 30, stepMs: FRAME_BUDGET_MS - 2 } }));
+    await fireEvent(
+      window,
+      new CustomEvent(STATS_EVENT, { detail: { objects: 30, stepMs: FRAME_BUDGET_MS - 2 } }),
+    );
     expect(status.textContent).toContain("30 objects");
     expect(status.textContent).not.toContain("slow");
-    await fireEvent(window, new CustomEvent(STATS_EVENT, { detail: { objects: 400, stepMs: FRAME_BUDGET_MS + 4 } }));
+    await fireEvent(
+      window,
+      new CustomEvent(STATS_EVENT, { detail: { objects: 400, stepMs: FRAME_BUDGET_MS + 4 } }),
+    );
     expect(status.textContent).toContain("slow");
   });
 });

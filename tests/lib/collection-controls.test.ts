@@ -46,9 +46,7 @@ describe("collection controls", () => {
 
   it("sorts featured records first by default and supports title sorting", () => {
     expect(
-      filterAndSortCollection(records, DEFAULT_COLLECTION_STATE).map(
-        (record) => record.slug,
-      ),
+      filterAndSortCollection(records, DEFAULT_COLLECTION_STATE).map((record) => record.slug),
     ).toEqual(["alpha", "beta"]);
     expect(
       filterAndSortCollection(records, {
@@ -59,12 +57,7 @@ describe("collection controls", () => {
   });
 
   it("collects normalized, unique tags", () => {
-    expect(collectTags(records)).toEqual([
-      "design",
-      "rust",
-      "simulation",
-      "svelte",
-    ]);
+    expect(collectTags(records)).toEqual(["design", "rust", "simulation", "svelte"]);
   });
 
   it("moves records without mutating the source array", () => {

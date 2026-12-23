@@ -39,7 +39,9 @@ for (const page of pages) {
   if (islands.length !== 1) problems.push(`${islands.length} ink islands, expected 1`);
   else {
     if (islands[0].includes(PERSIST) !== page.persist)
-      problems.push(page.persist ? "ink island does not persist" : "ink island persists on the playground");
+      problems.push(
+        page.persist ? "ink island does not persist" : "ink island persists on the playground",
+      );
     // The shared island starts after the page content; the playground starts at once.
     const directive = page.persist ? 'client="afterload"' : 'client="load"';
     if (!islands[0].includes(directive)) problems.push(`ink island lacks ${directive}`);

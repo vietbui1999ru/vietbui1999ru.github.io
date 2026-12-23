@@ -18,7 +18,8 @@ import type { InkObject } from "./types";
 type Role = NonNullable<InkObject["role"]>;
 
 function vigorT(attractionValue: number, rng: SeededRng): number {
-  const raw = (attractionValue - ATTRACTION_VALUE_MIN) / (ATTRACTION_VALUE_MAX - ATTRACTION_VALUE_MIN);
+  const raw =
+    (attractionValue - ATTRACTION_VALUE_MIN) / (ATTRACTION_VALUE_MAX - ATTRACTION_VALUE_MIN);
   return clamp(raw + rng.range(-CHASE_VIGOR_JITTER, CHASE_VIGOR_JITTER), 0, 1);
 }
 

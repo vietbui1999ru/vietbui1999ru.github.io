@@ -19,7 +19,11 @@ export function furthest(current: TextPos | null, next: TextPos): TextPos {
  * Where the pointer puts the read part: the caret when it is inside the block, the block
  * end when the pointer is below the block, and null (no change) otherwise.
  */
-export function pointerTarget(input: { caret: TextPos | null; below: boolean; end: TextPos }): TextPos | null {
+export function pointerTarget(input: {
+  caret: TextPos | null;
+  below: boolean;
+  end: TextPos;
+}): TextPos | null {
   if (input.caret) return input.caret;
   return input.below ? input.end : null;
 }

@@ -14,7 +14,11 @@ if (!outDir) {
 const pages = [
   { name: "blog post", file: "blog/fixture-post/index.html" },
   { name: "project", file: "projects/fixture-project/index.html" },
-  { name: "library note", file: "library/book/placeholder-book-sample/index.html", belowCover: true },
+  {
+    name: "library note",
+    file: "library/book/placeholder-book-sample/index.html",
+    belowCover: true,
+  },
 ];
 
 let failed = false;
@@ -39,7 +43,8 @@ for (const page of pages) {
   const slugs = [...rail.matchAll(/data-slug="([^"]+)"/g)].map((m) => m[1]);
   if (slugs.length < 3) fail(`${page.name}: ${slugs.length} checkpoints, need at least 3`);
   const missing = slugs.filter((slug) => !html.includes(`id="${slug}"`));
-  if (missing.length > 0) fail(`${page.name}: checkpoints without a heading: ${missing.join(", ")}`);
+  if (missing.length > 0)
+    fail(`${page.name}: checkpoints without a heading: ${missing.join(", ")}`);
   if (page.belowCover) {
     const cover = html.indexOf("data-library-cover");
     const body = html.indexOf("data-library-body");

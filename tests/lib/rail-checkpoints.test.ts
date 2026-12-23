@@ -11,7 +11,14 @@ beforeEach(() => {
 describe("checkpoint animator", () => {
   it("sets states with no pop and no spin on a draw that does not animate", () => {
     const a = createCheckpointAnimator();
-    const spinning = a.draw(cps, [0, 100], ["passed", "upcoming"], { pos: 0, vel: 900 }, 1 / 60, false);
+    const spinning = a.draw(
+      cps,
+      [0, 100],
+      ["passed", "upcoming"],
+      { pos: 0, vel: 900 },
+      1 / 60,
+      false,
+    );
     expect(spinning).toBe(false);
     expect(cps.map((c) => c.dataset.state)).toEqual(["passed", "upcoming"]);
     for (const cp of cps) expect(cp.animate).not.toHaveBeenCalled();
