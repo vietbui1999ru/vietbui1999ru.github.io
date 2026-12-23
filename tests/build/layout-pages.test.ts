@@ -63,7 +63,7 @@ beforeAll(async () => {
 afterAll(() => {
   fs.rmSync(dist, { recursive: true, force: true });
   fs.rmSync(root, { recursive: true, force: true });
-});
+}, BUILD_TIMEOUT);
 
 describe("layout presets on post pages (built)", () => {
   it("the notebook layout limits the TOC to two heading levels", () => {
@@ -92,7 +92,6 @@ describe("an unknown layout fails the build", () => {
   it("names the layout in the error", async () => {
     const vault = fs.mkdtempSync(path.join(os.tmpdir(), "layout-bad-vault-"));
     const out = fs.mkdtempSync(path.join(os.tmpdir(), "layout-bad-dist-"));
-    const projectRoot = isolatedProject();
     try {
       fs.cpSync(FIXTURE, vault, { recursive: true });
       fs.writeFileSync(
@@ -101,7 +100,8 @@ describe("an unknown layout fails the build", () => {
       );
       let failure: { stdout?: string; stderr?: string; code?: number } | undefined;
       try {
-        await build(projectRoot, vault, out);
+        // The first build has finished, so this one can use the same project copy.
+        await build(root, vault, out);
       } catch (error) {
         failure = error as typeof failure;
       }
@@ -111,7 +111,6 @@ describe("an unknown layout fails the build", () => {
     } finally {
       fs.rmSync(vault, { recursive: true, force: true });
       fs.rmSync(out, { recursive: true, force: true });
-      fs.rmSync(projectRoot, { recursive: true, force: true });
     }
   }, BUILD_TIMEOUT);
 });
