@@ -70,6 +70,21 @@ describe("resolveBlocks", () => {
   });
 });
 
+describe("note body blocks", () => {
+  it("fails naming the note when two blocks render its body", () => {
+    const list = [{ block: "identity" }, { block: "toc" }, { block: "about-prose" }];
+    expect(() => resolveBlocks(NOTE, list, gardenRegistry)).toThrow(
+      /Site\/Home\.md.*"identity" and "about-prose"/,
+    );
+  });
+
+  it("fails naming the note when a block is listed twice", () => {
+    expect(() =>
+      resolveBlocks(NOTE, [{ block: "feed" }, { block: "feed", limit: 3 }], gardenRegistry),
+    ).toThrow(/Site\/Home\.md.*"feed".*more than once/);
+  });
+});
+
 describe("currently block", () => {
   it("registers currently with no props", () => {
     const [block] = resolveBlocks(NOTE, [{ block: "currently" }], gardenRegistry);
